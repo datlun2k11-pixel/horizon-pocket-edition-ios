@@ -42,8 +42,10 @@ itself starts. An app built before it shows no Build button and says it has no b
 
 ## Good to know
 
-- A build takes about half an hour and is kept 90 days. Asking for the same mods again within
-  that time gives the same build at once, to anyone.
+- A build takes about 5 minutes with the mod builder (below) and about half an hour without it.
+  One that waits for a machine is told how many builds are ahead of it, and the app says so.
+- A build is kept 90 days. Asking for the same mods again within that time gives the same build
+  at once, to anyone.
 - The service builds at a release's tag, so it works for apps of a published release (1.1.0 or
   newer), not for test builds made from a branch.
 - Limits: 6 new builds a day for one device, 300 a day for everyone, 24 mods in a build. They are
@@ -77,6 +79,27 @@ npx wrangler deploy
 ```
 
 The second command asks for the token. The third prints the service's address.
+
+## The mod builder
+
+The service can start two workflows. `mod-build.yml`, at the release's tag, compiles the whole
+game for every build (25 to 45 minutes of a Mac). `mod-builder.yml`, on a branch, compiles a
+release's game once and after that only the mods (`docs/ios.md`, "The mod builder").
+
+Which one builds a release is the repository's own word: the file
+`packaging/ios/mod-builder.json` on its main branch.
+
+```json
+{ "ref": "main", "tags": ["v1.1.1", "v1.1.1-shared-worlds", "v1.1.1-shared-worlds-mods"] }
+```
+
+- `ref`: the branch `mod-builder.yml` is run on. `tags`: the releases it builds.
+- No file, a file that does not read, or a release it does not name: `mod-build.yml`, as before.
+- The service reads the file at most every two minutes. Take a tag out (or delete the file) and
+  the builder is off for it within minutes; builds already under way finish.
+- If GitHub will not start the builder, the service starts `mod-build.yml` for that build.
+- A build has the same key and the same file name whichever workflow made it, so a build one of
+  them finished is the other's too.
 
 ## For developers
 
