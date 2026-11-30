@@ -54,10 +54,10 @@ pub enum Control {
     Shield,
     /// Voice chat's microphone, on or muted (a shared world's; shown while voice chat is on).
     Voice,
-    /// The Zoom mod's key, held (shown while the mod is in the app and on).
+    /// A zoom mod's key, held (shown while one is in the app and on: game/pocket/mod_keys.rs).
     Zoom,
-    /// Waymap's keys: the list of waypoints, and a new waypoint here (shown while the mod is
-    /// in the app and on).
+    /// A waypoint mod's keys: the list of waypoints, and a new waypoint here (shown while one
+    /// is in the app and on).
     Waypoints,
     AddWaypoint,
 }
@@ -553,6 +553,10 @@ pub struct Settings {
     /// Horizon PE: the slot width the bigger hotbar is asked for, in millimetres
     /// (`pocket::SLOT_MM_RANGE`): "Hotbar size" on the Touch page and in the Control Hub.
     pub hotbar_mm: f32,
+    /// Horizon PE: while a finger slides along the hotbar, the slot under it is shown again above
+    /// it, bigger, with its item (`draw_hotbar_pick`): "Hotbar magnifier" on the Touch page and
+    /// "Hotbar Magnifier" in the Control Hub. Off: nothing is drawn above the hotbar for it.
+    pub hotbar_magnifier: bool,
     /// Horizon PE: a held Use button with a block in hand places only on the side its first
     /// block went on (`pocket::PlaceHold`). Off: on whatever side the crosshair is on.
     pub place_one_way: bool,
@@ -660,9 +664,9 @@ fn deserialize_layouts<'de, D: serde::Deserializer<'de>>(
     for (output, input) in layouts.iter_mut().zip(rows) {
         let known = input.len().min(output.len());
         output[..known].copy_from_slice(&input[..known]);
-        // The first builds of 1.0.0 had the zoom button a little lower under the hub, on
-        // the Coordinates HUD, and then in the top row: one still exactly at either place
-        // was never placed by the player, and takes today's.
+        // The Mods edition's first builds of 1.0.0 had the zoom button a little lower under the
+        // hub, on the Coordinates HUD, and then in the top row: one still exactly at either
+        // place was never placed by the player, and takes today's.
         let zoom = &mut output[Control::Zoom as usize];
         if (zoom.center == [0.035, 0.17] || zoom.center == [0.34, 0.055]) && zoom.size == 0.075 {
             zoom.center = [0.0225, 0.135];
@@ -704,7 +708,7 @@ impl Default for Settings {
             // Zoom: at the left edge, its left side in line with the hub button's, close
             // under it and above the Coordinates HUD (58 GUI pixels down).
             Placement::new(0.0225, 0.135, 0.075),
-            // Waymap's two: the top row goes on to the right with them.
+            // The two waypoint buttons: the top row goes on to the right with them.
             Placement::new(0.62, 0.055, 0.075),
             Placement::new(0.66, 0.055, 0.075),
         ];
@@ -754,6 +758,7 @@ impl Default for Settings {
             hold_attack: true,
             big_hotbar: true,
             hotbar_mm: super::pocket::SLOT_MM,
+            hotbar_magnifier: true,
             place_one_way: true,
             hitbox_scale: 1.0,
             hitbox_on_servers: false,

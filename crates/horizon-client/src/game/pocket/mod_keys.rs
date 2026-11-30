@@ -1,45 +1,109 @@
-//! Horizon PE: Shared Worlds + Mods: the keys of the native mods this edition is built with that
-//! a touch button or a controller presses. Zoom's key is held (the touch controls' zoom button,
-//! the controller's View button); Waymap's two are taps (the waypoint buttons, the D-pad's left
-//! and down).
+//! Horizon PE: what older-format mods ask of the game besides its hooks, on every edition, and
+//! the keys of theirs a touch button presses.
 //!
-//! A mod reads its key through `native_mod_key` (the player's choice in Options > Mods, else its
-//! default), so what is pressed here is that same key by name: the mod can't tell it from a
-//! keyboard's. The buttons are there only while their mod is in the app and turned on.
+//! - Which world is open, for a mod that keeps something for each (Waymap's waypoints), and
+//!   whether a text field of a mod's own screen is being typed in, so a phone's keyboard comes
+//!   up for it.
+//! - The touch controls' Zoom button (held) and the two waypoint buttons (taps): there while a
+//!   mod they are for is in the app and turned on (`ZOOM`, `WAYPOINTS`, `ADD_WAYPOINT`). A mod
+//!   reads its key through `native_mod_key` (the player's choice in Options > Mods, else its
+//!   default), so what is pressed here is that same key by name, and it reaches the mods as a
+//!   keyboard's does (`native_key`): the mod can't tell it from a keyboard's. The game's own
+//!   bindings don't hear it: the button is the mod's, and B (Atlas's and Ayynox's waypoint key)
+//!   is also the game's emote wheel.
+//!
+//! The Mods edition's file of this name also has its controller's binds for these.
 use super::{Game, Screen};
 
-/// A native mod's key: the mod, the key's name in it, and the key pressed when the player
-/// chose none.
+/// A mod's key: the mod, the key's name in it, and the key pressed when the player chose none.
 pub(super) struct ModKey {
     pub mod_id: &'static str,
     pub name: &'static str,
     pub default: &'static str,
 }
 
-/// Zoom: hold to zoom in (`key.zoom.zoom`, Z).
-pub(super) const ZOOM: ModKey = ModKey {
-    mod_id: "zoom",
-    name: "zoom",
-    default: "key.keyboard.z",
+/// A button's keys: one of each mod that does what the button is for. It presses the key of
+/// every one of them that is in the app and on (a key two of them share, once).
+pub(super) struct ModButton {
+    pub keys: &'static [ModKey],
+}
+
+/// Zoom, held: Zoom's key (`key.zoom.zoom`, Z) and Classic Zoom's (V). (The buttons are the
+/// touch controls', so a build without them has none.)
+#[allow(dead_code)]
+pub(super) const ZOOM: ModButton = ModButton {
+    keys: &[
+        ModKey {
+            mod_id: "zoom",
+            name: "zoom",
+            default: "key.keyboard.z",
+        },
+        ModKey {
+            mod_id: "classic_zoom",
+            name: "zoom",
+            default: "key.keyboard.v",
+        },
+    ],
 };
-/// Waymap: the list of waypoints. M when none is chosen: Waymap takes M as well as its own
-/// default.
-pub(super) const WAYPOINTS: ModKey = ModKey {
-    mod_id: "waymap",
-    name: "panel",
-    default: "key.keyboard.m",
+/// The waypoints, a tap: Waymap's list (M when none is chosen: Waymap takes M as well as its
+/// own default), Waypoints' list (M), Atlas's list (U) and Ayynox's world map with its
+/// waypoints (M).
+#[allow(dead_code)]
+pub(super) const WAYPOINTS: ModButton = ModButton {
+    keys: &[
+        ModKey {
+            mod_id: "waymap",
+            name: "panel",
+            default: "key.keyboard.m",
+        },
+        ModKey {
+            mod_id: "waypoints",
+            name: "list",
+            default: "key.keyboard.m",
+        },
+        ModKey {
+            mod_id: "atlas",
+            name: "list",
+            default: "key.keyboard.u",
+        },
+        ModKey {
+            mod_id: "ayynoxs_worldmap",
+            name: "open",
+            default: "key.keyboard.m",
+        },
+    ],
 };
-/// Waymap: a waypoint here (N).
-pub(super) const ADD_WAYPOINT: ModKey = ModKey {
-    mod_id: "waymap",
-    name: "add",
-    default: "key.keyboard.n",
+/// A waypoint here, a tap: Waymap's (N), Waypoints' (N), Atlas's (B) and Ayynox's minimap's (B).
+#[allow(dead_code)]
+pub(super) const ADD_WAYPOINT: ModButton = ModButton {
+    keys: &[
+        ModKey {
+            mod_id: "waymap",
+            name: "add",
+            default: "key.keyboard.n",
+        },
+        ModKey {
+            mod_id: "waypoints",
+            name: "create",
+            default: "key.keyboard.n",
+        },
+        ModKey {
+            mod_id: "atlas",
+            name: "create",
+            default: "key.keyboard.b",
+        },
+        ModKey {
+            mod_id: "ayynoxs_minimap",
+            name: "waypoint",
+            default: "key.keyboard.b",
+        },
+    ],
 };
 
 /// What is held, and which of the mods are in this app.
 #[derive(Default)]
 pub(super) struct ModKeys {
-    /// Who holds which key down: the touch button or the controller, and the key as it was
+    /// Who holds which key down: the touch button or the controller, and each key as it was
     /// pressed (let go of by that name, whatever the player chooses meanwhile).
     held: Vec<(&'static str, String)>,
     /// The ids of the native mods in this app, asked once.
@@ -50,23 +114,55 @@ pub(super) struct ModKeys {
 }
 
 impl Game<'_> {
-    /// Whether native mod `id` is in this app and left on in Options > Mods.
-    pub(super) fn mod_key_ready(&mut self, id: &str) -> bool {
+    /// Whether native mod `id` is in this app (built in, on or off).
+    fn mod_key_built(&mut self, id: &str) -> bool {
         if self.mod_keys.built.is_none() {
             let mut mods = Vec::new();
             self.native_mods(&mut mods);
             self.mod_keys.built = Some(mods.into_iter().map(|m| m.id).collect());
         }
         let built = self.mod_keys.built.as_ref();
-        built.is_some_and(|ids| ids.iter().any(|m| m == id)) && self.native_on(id)
+        built.is_some_and(|ids| ids.iter().any(|m| m == id))
+    }
+
+    /// Whether a mod `button` is for is in this app: the touch controls' editor lists the
+    /// button then. (Asked by the touch controls, so not by a build without them.)
+    #[allow(dead_code)]
+    pub(super) fn mod_button_built(&mut self, button: &ModButton) -> bool {
+        button.keys.iter().any(|key| self.mod_key_built(key.mod_id))
+    }
+
+    /// Whether a mod `button` is for is in this app and left on in Options > Mods: the button
+    /// shows then. (Asked by the touch controls, so not by a build without them.)
+    #[allow(dead_code)]
+    pub(super) fn mod_button_ready(&mut self, button: &ModButton) -> bool {
+        button
+            .keys
+            .iter()
+            .any(|key| self.mod_key_built(key.mod_id) && self.native_on(key.mod_id))
+    }
+
+    /// The keys `button` presses now: those of its mods in the app and on, by the player's
+    /// choice, each once.
+    fn mod_button_keys(&mut self, button: &ModButton) -> Vec<String> {
+        let mut names: Vec<String> = Vec::new();
+        for key in button.keys {
+            if self.mod_key_built(key.mod_id) && self.native_on(key.mod_id) {
+                let name = self.native_mod_key(key.mod_id, key.name, key.default);
+                if !names.contains(&name) {
+                    names.push(name);
+                }
+            }
+        }
+        names
     }
 
     /// The mod whose own screen is open (`native_mod_screen_open`) says whether the player is
     /// typing in one of its text fields: a tap on one, until a tap elsewhere. A phone has no
     /// keys until its keyboard is up, and the game can't see a mod's fields: with this it
-    /// brings the keyboard up and puts it away (game/touch.rs `text_context`). What is typed
+    /// brings the keyboard up and puts it away (starling/touch `text_context`). What is typed
     /// reaches the mod as on a computer (`native_screen_char_typed_pre`, the key hooks).
-    /// Called by the mods built into this edition, so not by a build without them.
+    /// Called by older-format mods (Waymap's waypoint editor), so not by a build without one.
     #[allow(dead_code)]
     pub(super) fn native_mod_screen_typing(&mut self, mod_id: &str, typing: bool) {
         if self.native_mod_screen().is_some_and(|id| id == mod_id) {
@@ -82,7 +178,7 @@ impl Game<'_> {
     ///
     /// The game joins its own worlds over a connection too, whose address is "local" for
     /// every one of them: a mod that went by the address kept one list for all of them.
-    /// Called by the mods built into this edition, so not by a build without them.
+    /// Called by older-format mods, so not by a build without one.
     #[allow(dead_code)]
     pub(super) fn native_world_key(&self) -> Option<(&'static str, String)> {
         if self.integrated.is_none() && self.remote.is_none() {
@@ -105,7 +201,9 @@ impl Game<'_> {
         (address != "local").then(|| ("server", address.clone()))
     }
 
-    /// Whether the open screen is a mod's own with one of its text fields being typed in.
+    /// Whether the open screen is a mod's own with one of its text fields being typed in. (Asked
+    /// by the touch controls' keyboard, so not by a build without them.)
+    #[allow(dead_code)]
     pub(super) fn mod_screen_typing(&mut self) -> bool {
         if self.screen != Screen::Mod {
             self.mod_keys.typing = false;
@@ -113,55 +211,47 @@ impl Game<'_> {
         self.mod_keys.typing
     }
 
-    /// `key` goes down or up for `holder` ("touch", "pad"). A key two hold is down until both
-    /// let go; one that isn't held isn't let go of.
-    pub(super) fn mod_key_hold(&mut self, holder: &'static str, key: &ModKey, down: bool) {
-        let at = self.mod_keys.held.iter().position(|(h, _)| *h == holder);
-        match (down, at) {
-            (true, None) => {
-                if !self.mod_key_ready(key.mod_id) {
-                    return;
-                }
-                let name = self.native_mod_key(key.mod_id, key.name, key.default);
+    /// `button`'s keys go down or up for `holder` ("touch", "pad"). A key two hold is down
+    /// until both let go; one that isn't held isn't let go of. (Called by the touch controls,
+    /// so not by a build without them.)
+    #[allow(dead_code)]
+    pub(super) fn mod_key_hold(&mut self, holder: &'static str, button: &ModButton, down: bool) {
+        let holding = self.mod_keys.held.iter().any(|(h, _)| *h == holder);
+        if down && !holding {
+            for name in self.mod_button_keys(button) {
                 let already = self.mod_keys.held.iter().any(|(_, n)| *n == name);
                 self.mod_keys.held.push((holder, name.clone()));
                 if !already {
                     self.mod_key_send(&name, true);
                 }
             }
-            (false, Some(i)) => {
-                let (_, name) = self.mod_keys.held.remove(i);
+        } else if !down && holding {
+            let (mine, others): (Vec<_>, Vec<_>) = std::mem::take(&mut self.mod_keys.held)
+                .into_iter()
+                .partition(|(h, _)| *h == holder);
+            self.mod_keys.held = others;
+            for (_, name) in mine {
                 if !self.mod_keys.held.iter().any(|(_, n)| *n == name) {
                     self.mod_key_send(&name, false);
                 }
             }
-            _ => {}
         }
     }
 
-    /// `key` pressed and let go.
-    pub(super) fn mod_key_tap(&mut self, key: &ModKey) {
-        if !self.mod_key_ready(key.mod_id) {
-            return;
-        }
-        let name = self.native_mod_key(key.mod_id, key.name, key.default);
-        #[cfg(any(target_os = "android", target_os = "ios"))]
-        self.android_custom_token_tap(&name);
-        #[cfg(not(any(target_os = "android", target_os = "ios")))]
-        {
+    /// `button`'s keys pressed and let go. (Called by the touch controls, so not by a build
+    /// without them.)
+    #[allow(dead_code)]
+    pub(super) fn mod_key_tap(&mut self, button: &ModButton) {
+        for name in self.mod_button_keys(button) {
             self.mod_key_send(&name, true);
             self.mod_key_send(&name, false);
         }
     }
 
-    /// The key by its name (`key.keyboard.z`), as a keyboard's: on a phone the way a custom
-    /// touch button's key goes, so the game and the mods both hear it.
+    /// The key by its name (`key.keyboard.z`) to the mods, as a keyboard's reaches them
+    /// (`native_key`), and to nothing else: the game's own binding of the same key (B's emote
+    /// wheel, a key the player gave to both) is not pressed by a mod's button.
     fn mod_key_send(&mut self, name: &str, down: bool) {
-        #[cfg(any(target_os = "android", target_os = "ios"))]
-        self.android_custom_token_edge(name, down);
-        #[cfg(not(any(target_os = "android", target_os = "ios")))]
-        if let Some(code) = horizon_client::keybinds::key_code(name) {
-            self.native_panel_key_event(code, down, false);
-        }
+        self.native_key(name, down);
     }
 }

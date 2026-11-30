@@ -193,7 +193,8 @@ enum Role {
 }
 
 /// The factory top row from left to right, each control with its place (a fraction of the
-/// screen's width): the microphone, the five that were always there, and Waymap's two.
+/// screen's width): the microphone, the five that were always there, and the two waypoint
+/// buttons.
 const TOP_ROW: [(Control, f32); 8] = [
     (Control::Voice, 0.38),
     (Control::Debug, 0.42),
@@ -214,10 +215,16 @@ pub struct TouchControls {
     /// Voice chat is on (a shared world's): its microphone button shows, red while muted.
     pub voice_available: bool,
     pub voice_muted: bool,
-    /// The Zoom mod is in this app and turned on: its button shows. And Waymap, for the two
-    /// waypoint buttons.
+    /// A zoom mod is in this app and turned on: the zoom button shows. And a waypoint mod, for
+    /// the two waypoint buttons (game/pocket/mod_keys.rs).
     pub zoom_available: bool,
     pub waypoints_available: bool,
+    /// Horizon PE: what this app has of the controls not every app has: voice chat (the
+    /// Shared Worlds editions), a zoom mod and a waypoint mod (game/pocket/mod_keys.rs). A
+    /// control of what it lacks is neither shown nor listed in the editor (`in_app`).
+    pub voice_in_app: bool,
+    pub zoom_in_app: bool,
+    pub waypoints_in_app: bool,
     /// Physical keypad profiles keep utility controls without a movement overlay.
     pub auxiliary_only: bool,
     /// Inventory utility buttons emit real modifier/mouse events, never movement.
@@ -291,6 +298,9 @@ impl Default for TouchControls {
             voice_muted: true,
             zoom_available: false,
             waypoints_available: false,
+            voice_in_app: false,
+            zoom_in_app: false,
+            waypoints_in_app: false,
             auxiliary_only: false,
             inventory_mode: false,
             inventory_shift: false,
@@ -546,7 +556,20 @@ impl TouchControls {
             p.visible_in_game
         }
     }
+    /// Horizon PE: whether this app has what control `c` is for (`voice_in_app`): every app
+    /// has the others. One it lacks is never shown, in the editor neither.
+    pub fn in_app(&self, c: Control) -> bool {
+        match c {
+            Control::Voice => self.voice_in_app,
+            Control::Zoom => self.zoom_in_app,
+            Control::Waypoints | Control::AddWaypoint => self.waypoints_in_app,
+            _ => true,
+        }
+    }
     pub fn visible(&self, c: Control) -> bool {
+        if !self.in_app(c) {
+            return false;
+        }
         if c == Control::Shield && !self.shield_available && self.editor.is_none() {
             return false;
         }
@@ -670,7 +693,7 @@ impl TouchControls {
                 p.center[0] = 0.5 + (x - 0.5) * (wide * 1.05 / 0.04);
             }
         }
-        // Horizon PE (the Mods edition): Zoom at its factory place stands under the hub's
+        // Horizon PE: the zoom button at its factory place stands under the hub's
         // button, which the camera cutout does not move. Moved out of the cutout's strip, it
         // stood under the hub with the phone one way up and beside it the other way (the
         // owner's report of 2026-11-27). It is fitted to the screen and left there: the corner
@@ -1419,8 +1442,8 @@ impl TouchControls {
             self.zoom_latched = since.elapsed() < ZOOM_TAP;
         }
     }
-    /// Zoomed by the button: left on by a tap, or a finger still on it. The Zoom mod's key is
-    /// down for as long.
+    /// Zoomed by the button: left on by a tap, or a finger still on it. The zoom mods' keys
+    /// are down for as long.
     pub fn zoom_held(&self) -> bool {
         self.zoom_latched
             || self
@@ -1837,7 +1860,7 @@ fn mic_button(b: &mut HudBatch, a: &HudAtlas, [x, y, w, h]: [f32; 4], muted: boo
     }
 }
 
-/// The Zoom mod's button: the plate of its neighbours with a magnifying glass on it, gold
+/// The zoom button: the plate of its neighbours with a magnifying glass on it, gold
 /// while it zooms. A tap turns the zoom on until the next tap; held, it zooms for as long.
 fn zoom_button(b: &mut HudBatch, a: &HudAtlas, [x, y, w, h]: [f32; 4], on: bool, color: u32) {
     const GLASS: [&str; 12] = [
@@ -1862,7 +1885,7 @@ fn zoom_button(b: &mut HudBatch, a: &HudAtlas, [x, y, w, h]: [f32; 4], on: bool,
     pixel_glyph(b, a, inner, &GLASS, if on { gold } else { color });
 }
 
-/// Waymap's two buttons: the plate of their neighbours with a map pin on it, and a mark in
+/// The two waypoint buttons: the plate of their neighbours with a map pin on it, and a mark in
 /// its lower right corner that tells them apart. The list of waypoints has three short lines,
 /// fainter than the pin; a new waypoint has a plus.
 fn waypoint_button(b: &mut HudBatch, a: &HudAtlas, [x, y, w, h]: [f32; 4], add: bool, color: u32) {
@@ -2737,6 +2760,8 @@ mod tests {
         let restored: Settings = serde_json::from_value(old).unwrap();
         assert_eq!(restored.layouts[0][0].center, [0.2, 0.7]);
         assert!(!restored.offhand_button);
+        // Horizon PE: a file from before the hotbar magnifier's switch: it stays on.
+        assert!(restored.hotbar_magnifier);
         let mut t = TouchControls::default();
         assert!(!t.visible(Control::Offhand));
         t.settings.offhand_button = true;
@@ -3057,6 +3082,8 @@ mod tests {
     #[test]
     fn the_microphone_button_is_leftmost_shown_with_voice_chat_and_added_to_old_layouts() {
         let mut touch = TouchControls::default();
+        // An app with voice chat (the Shared Worlds editions').
+        touch.voice_in_app = true;
         touch.viewport(2532, 1170);
         let top = [
             Control::Voice,
@@ -3106,9 +3133,18 @@ mod tests {
         touch.voice_available = false;
         touch.open_editor();
         assert!(touch.visible(Control::Voice));
+        assert!(touch.palette().contains(&Control::Voice));
+        // An app without voice chat has no microphone, in the editor neither: on or not.
+        touch.voice_in_app = false;
+        touch.voice_available = true;
+        assert!(!touch.visible(Control::Voice));
+        assert!(!touch.palette().contains(&Control::Voice));
+        touch.cancel_editor();
+        assert!(!touch.visible(Control::Voice));
         // A phone held upright: six across, none overlapping, all on the screen; without the
         // microphone the five are where they were.
         let mut tall = TouchControls::default();
+        tall.voice_in_app = true;
         tall.viewport(480, 854);
         let five: Vec<_> = top[1..]
             .iter()
@@ -3130,6 +3166,7 @@ mod tests {
         // An iPad, nearer square: the row spreads from its middle, apart and on the screen;
         // a 16:9 screen's row is where it always was.
         let mut pad = TouchControls::default();
+        pad.voice_in_app = true;
         pad.viewport(2048, 1536);
         pad.voice_available = true;
         let rects: Vec<_> = top
@@ -3781,6 +3818,7 @@ mod tests {
     fn the_zoom_button_stays_under_the_hub_whichever_way_the_phone_is_turned() {
         let mut touch = TouchControls::default();
         touch.viewport(2532, 1170);
+        touch.zoom_in_app = true;
         touch.zoom_available = true;
         let place = |t: &TouchControls| t.placement(Control::Zoom).rect(t.aspect());
         let flat = place(&touch);
@@ -3801,15 +3839,33 @@ mod tests {
         assert!(moved[0] >= strip - 1e-5, "{moved:?}");
     }
 
-    /// The mods' buttons of this edition: Zoom's under the hub at the left edge, a tap for on
-    /// and a tap for off (or held); Waymap's two right of the top row, taps. Each is there only while its mod is (and in the editor), and
-    /// a layout saved before them loads whole with them at their places.
+    /// The mods' buttons: Zoom's under the hub at the left edge, a tap for on and a tap for
+    /// off (or held); the two waypoint buttons right of the top row, taps. Each is there only
+    /// while a mod it is for is in the app and on (and in the editor while one is in the app),
+    /// and a layout saved before them loads whole with them at their places.
     #[test]
     fn the_zoom_and_waypoint_buttons_show_with_their_mods_and_join_old_layouts() {
         let mut touch = TouchControls::default();
         touch.viewport(2532, 1170);
         let mods = [Control::Zoom, Control::Waypoints, Control::AddWaypoint];
-        // Without the mods: none is there, and a touch where one would be isn't its.
+        // An app without the mods: none is there, nor in the editor, whatever else is said.
+        touch.zoom_available = true;
+        touch.waypoints_available = true;
+        for control in mods {
+            assert!(!touch.visible(control), "{control:?}");
+        }
+        touch.open_editor();
+        for control in mods {
+            assert!(!touch.visible(control), "{control:?}");
+            assert!(!touch.palette().contains(&control), "{control:?}");
+        }
+        touch.cancel_editor();
+        touch.zoom_available = false;
+        touch.waypoints_available = false;
+        // The mods in the app, turned off: none is there, and a touch where one would be isn't
+        // its.
+        touch.zoom_in_app = true;
+        touch.waypoints_in_app = true;
         for control in mods {
             assert!(!touch.visible(control), "{control:?}");
         }
@@ -3907,16 +3963,40 @@ mod tests {
         touch.settings.button_visibility[Control::Zoom as usize] = 2;
         assert!(!touch.visible(Control::Zoom));
         touch.settings.button_visibility[Control::Zoom as usize] = 0;
-        // The editor shows all three to be placed, the mods or not.
+        // The editor shows all three to be placed, the mods on or not.
         touch.zoom_available = false;
         touch.waypoints_available = false;
         touch.open_editor();
         for control in mods {
             assert!(touch.visible(control), "{control:?}");
+            assert!(touch.palette().contains(&control), "{control:?}");
         }
+        // The editor's list: every control of this app, in order, each in a place of its own
+        // on the screen (the eighteen of an app with all of them too).
+        for voice in [false, true] {
+            touch.voice_in_app = voice;
+            let listed = touch.palette();
+            assert_eq!(listed.len(), if voice { 18 } else { 17 });
+            let places: Vec<_> = (0..listed.len()).map(editor::palette_rect).collect();
+            for (i, a) in places.iter().enumerate() {
+                assert!(
+                    a[0] >= 0.0 && a[0] + a[2] <= 1.0 && a[1] + a[3] <= 1.0,
+                    "{a:?}"
+                );
+                for b in &places[i + 1..] {
+                    let apart = a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0];
+                    assert!(
+                        apart || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1],
+                        "{a:?} {b:?}"
+                    );
+                }
+            }
+        }
+        touch.voice_in_app = false;
         // A phone held upright: the row's seven, and its eight with the microphone, none
         // touching the next, all on the screen; without the mods the five are where they were.
         let mut tall = TouchControls::default();
+        (tall.voice_in_app, tall.waypoints_in_app) = (true, true);
         tall.viewport(480, 854);
         let five: Vec<_> = row[..5]
             .iter()
@@ -3945,6 +4025,7 @@ mod tests {
         }
         // An iPad: the row with every button stands apart, on the screen.
         let mut pad = TouchControls::default();
+        (pad.voice_in_app, pad.waypoints_in_app) = (true, true);
         pad.viewport(2048, 1536);
         pad.voice_available = true;
         pad.waypoints_available = true;
