@@ -79,19 +79,21 @@ const EARLIER_1_1_0: Earlier = Earlier {
 const NOTES: &[Notes] = &[
     Notes {
         version: "1.1.2",
-        // Nothing changed about the controls: 1.1.1's part below says how they are played.
+        // The controls are played as 1.1.1's part below says: 1.1.2 adds options and the buttons
+        // a zoom or waypoint mod brings, nothing a player must learn.
         controls: &[],
         new: &[
             "A build with your mods now takes about 5 minutes, not 30 to 60.",
-            "While you wait, the Mods page says how many builds are ahead of yours.",
-            "A build you no longer want can be stopped from the Mods page.",
-            "The Catalog says Installed for a mod already built into your app.",
+            "The Mods page says how many builds are ahead of yours, and can stop yours.",
+            "Older-format mods are in the Catalog too, most built in about 5 minutes.",
+            "The Catalog says Installed for a built-in mod, and when a mod is unfinished.",
             "Virtual mouse: two fingers scroll, and a tap off the chat hides the keyboard.",
         ],
         fixed: &[
             "You can type in the forms a server shows you, such as a login.",
             "Hold Attack keeps hitting other players, as it does monsters.",
             "Mods keep their settings when you close the game.",
+            "A mod's key works from the touch buttons, such as VeinSweep's sneak.",
             "The Mods page follows a build as it goes, and a dismissed build comes back.",
         ],
         // 1.1.1 and 1.1.0 came out days before: their news is said again, the newer first,

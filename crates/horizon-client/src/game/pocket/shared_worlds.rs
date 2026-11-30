@@ -1279,6 +1279,14 @@ impl Game<'_> {
         }
     }
 
+    /// The shared world in play, by its id in the list: the same for whoever hosts it and
+    /// everyone who joins. For `native_world_key` (game/pocket/mod_keys.rs), which the
+    /// older-format mods call (Waymap's waypoints for each world), so not by a build without one.
+    #[allow(dead_code)]
+    pub(super) fn shared_world_id(&self) -> Option<&str> {
+        self.shared.as_ref().map(|shared| shared.id.as_str())
+    }
+
     /// The pause menu's Friends button in a shared world.
     pub(super) fn shared_active(&self) -> bool {
         self.shared.is_some()

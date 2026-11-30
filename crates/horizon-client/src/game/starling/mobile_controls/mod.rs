@@ -364,6 +364,8 @@ impl Game<'_> {
             0.
         };
         self.android_poll_keyboard();
+        // Horizon PE: the mods hear the keys the touch controls hold (pocket/touch_mod_keys.rs).
+        self.touch_keys_for_mods_frame();
         let now = Instant::now();
         let dt = self
             .mobile
@@ -397,13 +399,25 @@ impl Game<'_> {
         // Voice chat's microphone button: there while voice chat is on, red while muted.
         // (Red or not the moment it is tapped: what is asked for, not the device's state.)
         let (voice_on, mic_live) = (self.voice.enabled(), self.voice.mic_on());
+        // The mods' buttons (game/pocket/mod_keys.rs): in the editor while a mod they are for is
+        // in the app, and there while one is on.
+        use super::mod_keys::{ADD_WAYPOINT, ZOOM};
+        let zoom_mod = (self.mod_button_built(&ZOOM), self.mod_button_ready(&ZOOM));
+        let waypoint_mod = (
+            self.mod_button_built(&ADD_WAYPOINT),
+            self.mod_button_ready(&ADD_WAYPOINT),
+        );
         let (hotbar_surface, hotbar_area, hotbar_gui, hotbar_per_mm) = self.big_hotbar_room(shown);
         if in_menu {
             self.mobile.hotbar.cancel();
         }
         let tc = &mut self.mobile.controls;
+        (tc.zoom_in_app, tc.zoom_available) = zoom_mod;
+        (tc.waypoints_in_app, tc.waypoints_available) = waypoint_mod;
         tc.auxiliary_only = self.settings.keypad.enabled;
         tc.shield_available = shield_available;
+        // This edition has voice chat: its microphone is one of the controls (and the editor's).
+        tc.voice_in_app = true;
         tc.voice_available = voice_on;
         tc.voice_muted = !mic_live;
         tc.context_use = tc.settings.contextual_interact && context_use;
@@ -466,6 +480,10 @@ impl Game<'_> {
         let debug = std::mem::take(&mut tc.debug_requested);
         let settings = std::mem::take(&mut tc.settings_requested);
         let voice = std::mem::take(&mut tc.voice_requested);
+        let waypoints = std::mem::take(&mut tc.waypoints_requested);
+        let add_waypoint = std::mem::take(&mut tc.add_waypoint_requested);
+        // Zoomed while the button says so (tapped on, or a finger on it), in play.
+        let zoom = tc.zoom_held() && !in_menu && !editing && self.focused;
         if let Some(held_use) = tap {
             // Horizon PE: and with "Hitbox size" the creature the tap just misses.
             if self.attack_finds_entity() && self.using.is_none() && self.screen == Screen::Playing
@@ -496,6 +514,13 @@ impl Game<'_> {
         }
         if voice {
             self.voice_toggle_mic();
+        }
+        self.mod_key_hold("touch", &ZOOM, zoom);
+        if waypoints && !in_menu {
+            self.mod_key_tap(&super::mod_keys::WAYPOINTS);
+        }
+        if add_waypoint && !in_menu {
+            self.mod_key_tap(&ADD_WAYPOINT);
         }
         if settings {
             self.mobile.ui.floating_menu = false;
@@ -1083,6 +1108,8 @@ impl Game<'_> {
             if mapping == "key.sneak" || mapping == "key.sprint" {
                 let slot = usize::from(mapping == "key.sprint");
                 let key = [KeyCode::ShiftLeft, KeyCode::ControlLeft][slot];
+                // Horizon PE: and the mods hear it (pocket/touch_mod_keys.rs).
+                self.touch_key_for_mods(key, down);
                 if down {
                     self.mobile.custom_keys.insert(key);
                     self.physical_keys.insert(key);
@@ -1204,6 +1231,8 @@ impl Game<'_> {
             return;
         }
         self.native_panel_key_event(key, down, false);
+        // Horizon PE: and the mods made with the mod API (pocket/touch_mod_keys.rs).
+        self.touch_key_for_mods(key, down);
         if self.screen == Screen::Options {
             if down {
                 let _ = self.options_key(key, None);
@@ -1823,6 +1852,10 @@ impl Game<'_> {
                 }
                 InGameMenuAction::ToggleShieldButton => {
                     self.mobile.controls.settings.shield_button ^= true;
+                    self.mobile.controls.settings.save()?;
+                }
+                InGameMenuAction::ToggleHotbarMagnifier => {
+                    self.mobile.controls.settings.hotbar_magnifier ^= true;
                     self.mobile.controls.settings.save()?;
                 }
                 InGameMenuAction::ToggleGyro => {
