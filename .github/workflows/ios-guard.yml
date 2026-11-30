@@ -110,6 +110,8 @@ jobs:
           cargo test -p horizon-gamecontroller
           # This edition's controller buttons (the mods', drop on B, no opener for the radial menu).
           cargo test -p horizon-client-input --lib -- gamepad::
+          # The frame cap on an iPhone's screen: the screen asked for the cap's rate paces it.
+          cargo test -p horizon-client-input --lib -- display_pacing::
           # A phone's shader packs: terrain's depth pass and its two parts in one program
           # (Starling's fix after 0.9.0, which drew terrain without the pack).
           cargo test -p horizon-shaders --lib -- the_prepass_output_goes_past_the_varyings
