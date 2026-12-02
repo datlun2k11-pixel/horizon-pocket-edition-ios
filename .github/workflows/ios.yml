@@ -145,13 +145,18 @@ jobs:
             echo "horizon-mixins is in the cache"
             exit 0
           fi
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=horizon-mixins-kept&per_page=20" \
-            --jq '[.artifacts[] | select(.expired | not)][0].workflow_run.id // empty')
-          if [ -n "$run" ]; then
-            gh run download "$run" --repo "$GITHUB_REPOSITORY" --name horizon-mixins-kept --dir "$RUNNER_TEMP/kept"
-            mkdir -p "$HOME/.cache"
-            tar -C "$HOME/.cache" -xzf "$RUNNER_TEMP/kept/starling-native-linux-x64.tar.gz"
-          fi
+          # This repository's kept tool, else (a fork that kept none) the upstream repository's.
+          for repo in "$GITHUB_REPOSITORY" "${{ vars.HORIZON_MIXINS_KEPT_REPO || 'shopifygav222/horizon-pocket-edition-ios' }}"; do
+            [ -x "$tool" ] && break
+            run=$(gh api "repos/$repo/actions/artifacts?name=horizon-mixins-kept&per_page=20" \
+              --jq '[.artifacts[] | select(.expired | not)][0].workflow_run.id // empty') || run=
+            if [ -n "$run" ]; then
+              rm -rf "$RUNNER_TEMP/kept"
+              gh run download "$run" --repo "$repo" --name horizon-mixins-kept --dir "$RUNNER_TEMP/kept" || continue
+              mkdir -p "$HOME/.cache"
+              tar -C "$HOME/.cache" -xzf "$RUNNER_TEMP/kept/starling-native-linux-x64.tar.gz"
+            fi
+          done
           if [ -x "$tool" ]; then
             echo "::notice::horizon-mixins ${rev:0:12} taken from what native-tool-keep kept"
           else
