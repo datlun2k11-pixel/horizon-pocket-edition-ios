@@ -952,16 +952,31 @@ mod tests {
         assert_eq!(folder.read_loose(loose).unwrap(), b"loose");
         // A merged list of packs: the folder's files by name, and a pack's own bytes.
         let merged = ResourceSource::indexed(BTreeMap::from([
-            (prepared.to_owned(), Resource::file(folder.clone(), prepared.to_owned())),
-            (loose.to_owned(), Resource::file(folder.clone(), loose.to_owned())),
-            ("assets/demo/pack.txt".to_owned(), Resource::bytes(b"pack".to_vec())),
+            (
+                prepared.to_owned(),
+                Resource::file(folder.clone(), prepared.to_owned()),
+            ),
+            (
+                loose.to_owned(),
+                Resource::file(folder.clone(), loose.to_owned()),
+            ),
+            (
+                "assets/demo/pack.txt".to_owned(),
+                Resource::bytes(b"pack".to_vec()),
+            ),
         ]));
-        assert_eq!(merged.read(loose).unwrap_err().kind(), io::ErrorKind::NotFound);
+        assert_eq!(
+            merged.read(loose).unwrap_err().kind(),
+            io::ErrorKind::NotFound
+        );
         assert_eq!(merged.read_loose(loose).unwrap(), b"loose");
         assert_eq!(merged.read_loose(prepared).unwrap(), b"prepared");
         assert_eq!(merged.read_loose("assets/demo/pack.txt").unwrap(), b"pack");
         assert_eq!(
-            merged.read_loose("assets/demo/missing.png").unwrap_err().kind(),
+            merged
+                .read_loose("assets/demo/missing.png")
+                .unwrap_err()
+                .kind(),
             io::ErrorKind::NotFound
         );
         assert!(merged.read_loose("assets/../escape.png").is_err());

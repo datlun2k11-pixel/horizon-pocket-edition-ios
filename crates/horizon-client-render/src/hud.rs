@@ -5231,7 +5231,8 @@ texture=wide",
     /// 2026-12-02), and the pack's own textures beside them.
     #[test]
     fn downloaded_controls_stay_in_the_atlas_with_a_server_pack_loaded() {
-        let temp = std::env::temp_dir().join(format!("horizon-control-pack-{}", std::process::id()));
+        let temp =
+            std::env::temp_dir().join(format!("horizon-control-pack-{}", std::process::id()));
         let (root, pack_dir) = (temp.join("game"), temp.join("pack"));
         fs::create_dir_all(&root).unwrap();
         fs::write(root.join("horizon-resources.json"), b"{}").unwrap();
