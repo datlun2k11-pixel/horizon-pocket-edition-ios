@@ -628,3 +628,4 @@ pub(super) fn mix(
         }
         mixer.limiter_peak = (mixer.limiter_peak * release).max(peak);
     }
+}
