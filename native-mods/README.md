@@ -1,6 +1,7 @@
 # The native mods in this folder
 
-`wrench` is Starling's own example. The other fifteen are the mods Horizon PE: Shared Worlds + Mods
+`wrench` is Starling's own example. `sound_physics` and `block_debris` are this fork's own (below).
+The other fifteen are the mods Horizon PE: Shared Worlds + Mods
 is built with (`docs/shared-worlds-mods.md`): each folder is its author's bundle for Minecraft 26.3
 as published in Horizon's mod registry (https://horizon-rust.github.io/horizon-mods), unpacked.
 `tools/ios_native_mods.py` builds a mod id from its folder here before it asks the registry, so the
@@ -23,6 +24,15 @@ edition is built from exactly these sources.
 | `treefall` | TreeFall 0.3.0 | d3grando | MIT | https://github.com/d3grando/treefall |
 | `waymap` | Waymap 0.2.1 | Aron; screen model after Nirokx's horizon-waypoints (its `NOTICE.md`) | MIT | https://github.com/Lauch2/horizon-waymap-mod |
 | `zoom` | Zoom 2.0.0 | Horizon | MIT | https://github.com/horizon-rust/horizon-mods/tree/main/native/zoom |
+
+## This fork's own
+
+| Folder | Mod, version | What it does | Licence |
+| --- | --- | --- | --- |
+| `sound_physics` | Sound Physics 1.0.0 | Real occlusion, low-pass and reverb on the game's sounds, measured against the world each frame: sounds behind blocks are quieter and muffled by what they are made of (wool absorbs, stone stops, glass barely does), caves and stone rooms ring, under water everything is dull. It mixes through a copy of the mixer (`audio::mix_with`) with the effects added while it is on. Inspired by Sound Physics Remastered (henkelmax, sonicether); written anew, no code shared | MIT |
+| `block_debris` | Block Debris 1.0.0 | A broken block bursts into small solid pieces of itself (its own model, lit where each is) that fly, tumble, fall, bounce off the ground and settle before they fade; drawn only, nothing in the world changes | MIT |
+
+Both have a page in **Options > Mods** (on/off and their levels) and can be turned off there.
 
 ## Changed here
 
