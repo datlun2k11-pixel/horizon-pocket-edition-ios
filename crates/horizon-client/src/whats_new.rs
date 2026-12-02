@@ -117,6 +117,22 @@ const EARLIER_1_1_2: Earlier = Earlier {
 
 const NOTES: &[Notes] = &[
     Notes {
+        version: "1.1.4",
+        controls: &[],
+        new: &[
+            "Freecam: fly the camera away from you. Press U, or bind a touch button.",
+            "Freelook: hold Left Alt to look around while you keep walking.",
+            "Vein Miner: sneak and mine one ore, and the whole vein comes out.",
+            "Footsteps: heel and toe steps, clinking armour and rustling grass.",
+            "Lively Hands: your hands sway, bob and punch as you move.",
+            "Sound Physics: far cliffs and ravines now send back a distant echo.",
+            "Every new mod has its switch and settings in Options > Mods.",
+        ],
+        fixed: &["Updates now come from this edition's own releases."],
+        earlier: &[],
+        mods_list: false,
+    },
+    Notes {
         version: "1.1.3",
         // Horizon PE: the Bridge button and Hold Attack speed are played from the touch
         // controls: said first, as a Controls part.
