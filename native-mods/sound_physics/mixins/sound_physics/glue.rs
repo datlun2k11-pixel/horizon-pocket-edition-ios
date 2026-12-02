@@ -10,6 +10,11 @@
 // Reverb: rays cast all around the listener find how enclosed the space is, how big,
 // and how hard its walls: a stone cave rings long, a wool room hardly at all, the open
 // sky not at all. Under water everything is dull and quiet.
+// Distant echo: rays sent out level and a little up all around find the far walls, cliffs
+// and hillsides (from 9 to 128 blocks off). Grouped by how far they are, they become the
+// mixer's echo taps: the time sound takes there and back, the way to them and how strong
+// (how much rock there is, how hard, and how open the space between). Two walls facing
+// each other, as in a ravine, send the echo back and forth.
 //
 // Inspired by Sound Physics Remastered (henkelmax, sonicether); written anew here.
 use super::Game;
@@ -23,7 +28,7 @@ use std::sync::Mutex;
 
 pub(super) const ID: &str = "sound_physics";
 const NAME: &str = "Sound Physics";
-const VERSION: &str = "1.0.0";
+const VERSION: &str = "1.1.0";
 
 /// Sounds farther than this are left as they are: distance has all but silenced them.
 const RANGE: f64 = 64.0;
@@ -31,6 +36,13 @@ const RANGE: f64 = 64.0;
 const MAX_SOURCES: usize = 40;
 /// How far the room rays look.
 const ROOM_RANGE: f64 = 28.0;
+/// How far the echo rays look, and the nearest wall that echoes (nearer is the room's).
+const ECHO_RANGE: f64 = 128.0;
+const ECHO_NEAR: f64 = 9.0;
+/// The echo taps' distance bands, in blocks.
+const ECHO_BANDS: [f64; 5] = [9.0, 22.0, 42.0, 75.0, 129.0];
+/// Blocks per second.
+const SOUND_SPEED: f64 = 343.0;
 
 // ---- settings -----------------------------------------------------------------------
 
@@ -41,11 +53,13 @@ pub(super) struct Settings {
     pub strength: u8,
     /// Reverb: 0 off, 1 low, 2 normal, 3 high.
     pub reverb: u8,
+    /// Distant echo: 0 off, 1 low, 2 normal, 3 high.
+    pub echo: u8,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { enabled: true, strength: 1, reverb: 2 }
+        Self { enabled: true, strength: 1, reverb: 2, echo: 2 }
     }
 }
 
@@ -68,6 +82,7 @@ pub(super) fn settings(game: &Game<'_>) -> Settings {
         enabled: game.native_setting(ID, "enabled").map_or(d.enabled, |v| v.trim() != "false"),
         strength: read_level(game, "strength", d.strength, 2),
         reverb: read_level(game, "reverb", d.reverb, 3),
+        echo: read_level(game, "echo", d.echo, 3),
     };
     *kept = Some(s);
     s
@@ -78,6 +93,7 @@ fn store(game: &Game<'_>, s: Settings) {
     game.native_set_setting(ID, "enabled", if s.enabled { "true" } else { "false" });
     game.native_set_setting(ID, "strength", &s.strength.to_string());
     game.native_set_setting(ID, "reverb", &s.reverb.to_string());
+    game.native_set_setting(ID, "echo", &s.echo.to_string());
 }
 
 fn vietnamese() -> bool {
@@ -89,11 +105,12 @@ fn vietnamese() -> bool {
 pub(super) fn list(mods: &mut Vec<NativeMod>) {
     let description = if vietnamese() {
         "Âm thanh thật: tiếng bị khối chặn sẽ nhỏ và đục đi (len hút âm, đá chặn, kính gần \
-         như không), hang động và phòng đá vang dội, dưới nước mọi thứ nghe ù đi."
+         như không), hang động và phòng đá vang dội, vách núi và hẻm vực xa dội lại tiếng \
+         vọng, dưới nước mọi thứ nghe ù đi. Bật cùng Footsteps để nghe bước chân vọng lại."
     } else {
         "Realistic sound: sounds behind blocks are quieter and muffled (wool absorbs, stone \
-         blocks, glass barely does), caves and stone rooms echo, and under water everything \
-         is dull."
+         blocks, glass barely does), caves and stone rooms ring, far cliffs and ravines send \
+         back a distant echo, and under water everything is dull. Pair it with Footsteps."
     };
     mods.push(NativeMod {
         id: ID.into(),
@@ -113,13 +130,14 @@ pub(super) fn page(game: &Game<'_>, mod_id: &str, labels: &mut Vec<String>) {
     let strength = if vi { ["Nhẹ", "Vừa", "Mạnh"] } else { ["Light", "Normal", "Strong"] };
     let reverb = if vi { ["Tắt", "Ít", "Vừa", "Nhiều"] } else { ["Off", "Low", "Normal", "High"] };
     let names = if vi {
-        ["Vật lý âm thanh", "Che chắn âm", "Tiếng vang"]
+        ["Vật lý âm thanh", "Che chắn âm", "Tiếng vang", "Tiếng vọng xa"]
     } else {
-        ["Sound Physics", "Occlusion", "Reverb"]
+        ["Sound Physics", "Occlusion", "Reverb", "Distant echo"]
     };
     labels.push(format!("{}: {}", names[0], if s.enabled { on } else { off }));
     labels.push(format!("{}: {}", names[1], strength[usize::from(s.strength.min(2))]));
     labels.push(format!("{}: {}", names[2], reverb[usize::from(s.reverb.min(3))]));
+    labels.push(format!("{}: {}", names[3], reverb[usize::from(s.echo.min(3))]));
 }
 
 pub(super) fn page_click(game: &Game<'_>, mod_id: &str, button: usize) {
@@ -131,6 +149,7 @@ pub(super) fn page_click(game: &Game<'_>, mod_id: &str, button: usize) {
         0 => s.enabled = !s.enabled,
         1 => s.strength = (s.strength + 1) % 3,
         2 => s.reverb = (s.reverb + 1) % 4,
+        3 => s.echo = (s.echo + 1) % 4,
         _ => return,
     }
     store(game, s);
@@ -206,6 +225,8 @@ thread_local! {
         const { RefCell::new((Vec::new(), Vec::new())) };
     /// The room as last measured, and frames since.
     static ROOM: RefCell<([f32; 3], u32)> = const { RefCell::new(([0.8, 0.4, 0.0], u32::MAX)) };
+    /// The echo as last measured (taps and feedback), and frames since.
+    static ECHO: RefCell<(Vec<[f32; 4]>, f32, u32)> = const { RefCell::new((Vec::new(), 0.0, u32::MAX)) };
 }
 
 fn block_material(game: &Game<'_>, x: i32, y: i32, z: i32) -> (f32, f32) {
@@ -342,6 +363,80 @@ fn measure_room(game: &Game<'_>, listener: DVec3) -> [f32; 3] {
     [feedback, damp, wet]
 }
 
+/// Rays out level and a little up all around: the far walls as echo taps
+/// `[delay s, x, z, strength]`, nearest band first, and the feedback for walls facing each
+/// other. `open` is how open the space around the listener is (0 closed in, 1 open sky).
+fn measure_echo(game: &Game<'_>, listener: DVec3, open: f32) -> (Vec<[f32; 4]>, f32) {
+    const AZIMUTHS: usize = 16;
+    const ELEVATIONS: [f64; 3] = [2.0, 10.0, 24.0];
+    // Per azimuth: the strength, distance and way of its wall.
+    let mut walls = [(0.0f32, 0.0f64, 0.0f64, 0.0f64); AZIMUTHS];
+    for (i, wall) in walls.iter_mut().enumerate() {
+        let a = i as f64 / AZIMUTHS as f64 * std::f64::consts::TAU;
+        let (x, z) = (a.cos(), a.sin());
+        let mut hits = 0u32;
+        let mut distance = 0.0f64;
+        let mut reflect = 0.0f32;
+        for elevation in ELEVATIONS {
+            let e = elevation.to_radians();
+            let dir = DVec3::new(x * e.cos(), e.sin(), z * e.cos());
+            let mut hit = None;
+            walk(listener, listener + dir * ECHO_RANGE, |[bx, by, bz], t| {
+                let (absorb, refl) = block_material(game, bx, by, bz);
+                if absorb >= 0.5 {
+                    hit = Some((t, refl));
+                    return false;
+                }
+                true
+            });
+            // A wall close by is the room's: no far echo past it.
+            if let Some((t, refl)) = hit
+                && t >= ECHO_NEAR
+            {
+                hits += 1;
+                distance += t;
+                reflect += refl;
+            }
+        }
+        if hits == 0 {
+            continue;
+        }
+        let d = distance / f64::from(hits);
+        let cover = hits as f32 / ELEVATIONS.len() as f32;
+        let reflect = reflect / hits as f32;
+        let strength = cover.powf(0.6) * reflect / (1.0 + d as f32 / 70.0);
+        *wall = (strength, d, x, z);
+    }
+    // Walls on opposite sides keep the echo going.
+    let facing = (0..AZIMUTHS / 2)
+        .map(|i| walls[i].0.min(walls[i + AZIMUTHS / 2].0))
+        .sum::<f32>()
+        / (AZIMUTHS / 2) as f32;
+    let feedback = (0.12 + 0.3 * facing.min(1.0) * open) * f32::from(u8::from(facing > 0.05));
+    let mut taps = Vec::new();
+    for band in ECHO_BANDS.windows(2) {
+        let (mut sum, mut d, mut x, mut z) = (0.0f32, 0.0f64, 0.0f64, 0.0f64);
+        for &(strength, wd, wx, wz) in &walls {
+            if strength > 0.0 && wd >= band[0] && wd < band[1] {
+                sum += strength;
+                d += wd * f64::from(strength);
+                x += wx * f64::from(strength);
+                z += wz * f64::from(strength);
+            }
+        }
+        if sum <= 0.0 {
+            continue;
+        }
+        let d = d / f64::from(sum);
+        let way = glam::DVec2::new(x, z).try_normalize().unwrap_or(glam::DVec2::ZERO);
+        let gain = (sum / 6.0).min(1.0) * open;
+        if gain > 0.01 {
+            taps.push([(2.0 * d / SOUND_SPEED) as f32, way.x as f32, way.y as f32, gain]);
+        }
+    }
+    (taps, feedback)
+}
+
 /// Each frame: the mixer's sounds measured against the world.
 pub(super) fn frame(game: &mut Game<'_>) {
     let s = settings(game);
@@ -400,5 +495,31 @@ pub(super) fn frame(game: &mut Game<'_>) {
             targets.push((id, at, [gain, cutoff, send]));
         }
         sp::publish(targets, [room[0], room[1], level]);
+
+        // The distant echo, every 15 frames; none under water.
+        let echo_level = [0.0f32, 0.55, 1.0, 1.6][usize::from(s.echo.min(3))] * 0.55;
+        ECHO.with(|echo| {
+            let mut echo = echo.borrow_mut();
+            if echo_level <= 0.0 || underwater {
+                echo.0.clear();
+                echo.1 = 0.0;
+                echo.2 = u32::MAX;
+            } else if echo.2 >= 15 {
+                // Closed in (a cave, a room) the reverb takes over: the echo is of open spaces.
+                let open = (1.0 - room[2] * 1.4).clamp(0.0, 1.0);
+                let (taps, feedback) = measure_echo(game, listener, open);
+                echo.0 = taps;
+                echo.1 = feedback;
+                echo.2 = 0;
+            } else {
+                echo.2 += 1;
+            }
+            let taps: Vec<[f32; 4]> = echo
+                .0
+                .iter()
+                .map(|&[delay, x, z, gain]| [delay, x, z, gain * echo_level])
+                .collect();
+            sp::publish_echo(&taps, echo.1);
+        });
     });
 }

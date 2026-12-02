@@ -12,6 +12,12 @@
 // a side) that is added to the output. Music, records, the interface and the sounds of
 // mods' voices are left as they were.
 //
+// Distant echo: the game also finds the far walls, cliffs and hillsides around the
+// listener and how long sound takes to reach them and come back. Every world sound is sent
+// to a delay line read at those times (four taps, each panned to where its wall is, the
+// farthest fed back a little), so a shout in a valley or a step in a ravine comes back
+// from the rock a moment later.
+//
 // Inspired by Sound Physics Remastered (henkelmax, sonicether): written anew for this
 // mixer, no code is shared.
 use super::*;
@@ -19,6 +25,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Whether the mixer plays through Sound Physics (the game sets it once a frame).
 static ENABLED: AtomicBool = AtomicBool::new(false);
+
+/// The echo's taps.
+const ECHO_TAPS: usize = 4;
+/// The longest echo, in seconds (a wall about 210 blocks away).
+const ECHO_MAX_SECONDS: f32 = 1.25;
 
 /// What the game and the mixer hand each other.
 struct Shared {
@@ -30,6 +41,10 @@ struct Shared {
     targets: Vec<(ChannelId, [f32; 3], [f32; 3])>,
     /// The reverb: `[feedback, damping, wet]`.
     reverb: [f32; 3],
+    /// The echo's taps, `[delay s, x, z, gain]` (x, z: the way to its wall), and how much
+    /// of the farthest comes round again.
+    echo: [[f32; 4]; ECHO_TAPS],
+    echo_feedback: f32,
     /// A new target was given since the mixer last read them.
     fresh: bool,
 }
@@ -39,6 +54,8 @@ static SHARED: Mutex<Shared> = Mutex::new(Shared {
     sources: Vec::new(),
     targets: Vec::new(),
     reverb: [0.8, 0.4, 0.0],
+    echo: [[0.0; 4]; ECHO_TAPS],
+    echo_feedback: 0.0,
     fresh: false,
 });
 
@@ -69,6 +86,17 @@ pub fn publish(targets: &[(u64, [f32; 3], [f32; 3])], reverb: [f32; 3]) {
     shared.fresh = true;
 }
 
+/// The game's distant echoes: up to four taps `[delay s, x, z, gain]`, the way to each wall
+/// (x, z) from the listener, and the feedback of the farthest.
+pub fn publish_echo(taps: &[[f32; 4]], feedback: f32) {
+    let mut shared = SHARED.lock().unwrap_or_else(|e| e.into_inner());
+    shared.echo = [[0.0; 4]; ECHO_TAPS];
+    for (slot, tap) in shared.echo.iter_mut().zip(taps) {
+        *slot = *tap;
+    }
+    shared.echo_feedback = feedback;
+}
+
 /// One world sound's path, as the mixer plays it.
 pub(super) struct ChanFx {
     target: [f32; 3],
@@ -97,7 +125,8 @@ impl ChanFx {
         }
     }
     /// Sample `s`, frame `n` of the buffer, of a sound at `gain`: the direct path, and its
-    /// send added to the reverb's input.
+    /// send added to the reverb's input (the first half of `reverb_in`) and to the echo's
+    /// (the second half).
     #[inline]
     pub(super) fn process(&mut self, s: f32, n: usize, gain: f32, reverb_in: &mut [f32]) -> f32 {
         let k = n as f32 / self.frames;
@@ -108,6 +137,10 @@ impl ChanFx {
             && let Some(r) = reverb_in.get_mut(n)
         {
             *r += (s * 0.35 + self.stages[1] * 0.65) * gain * self.send;
+        }
+        // The echo hears the sound as it leaves its source: only distance turns it down.
+        if let Some(e) = reverb_in.get_mut(self.frames as usize + n) {
+            *e += (s * 0.5 + self.stages[0] * 0.5) * gain;
         }
         self.stages[1] * direct
     }
@@ -198,6 +231,69 @@ impl Reverb {
     }
 }
 
+/// The distant echo: a mono delay line read at a few times, each tap panned to its wall.
+struct Echo {
+    rate: u32,
+    buf: Vec<f32>,
+    at: usize,
+    /// The send's low-pass (far reflections lose their highs), and the feedback's.
+    send_lp: f32,
+    feedback_lp: f32,
+    /// Per tap: `[delay in samples, left gain, right gain]`, gliding to the game's.
+    taps: [[f32; 3]; ECHO_TAPS],
+}
+
+impl Echo {
+    fn new(rate: u32) -> Self {
+        let len = (ECHO_MAX_SECONDS * rate as f32) as usize + 4;
+        Self {
+            rate,
+            buf: vec![0.0; len],
+            at: 0,
+            send_lp: 0.0,
+            feedback_lp: 0.0,
+            taps: [[rate as f32 * 0.2, 0.0, 0.0]; ECHO_TAPS],
+        }
+    }
+
+    /// The line `delay` samples back, between samples.
+    #[inline]
+    fn read(&self, delay: f32) -> f32 {
+        let len = self.buf.len();
+        let delay = delay.clamp(1.0, (len - 2) as f32);
+        let whole = delay as usize;
+        let t = delay - whole as f32;
+        let a = self.buf[(self.at + len - whole) % len];
+        let b = self.buf[(self.at + len - whole - 1) % len];
+        a + (b - a) * t
+    }
+
+    #[inline]
+    fn process(&mut self, x: f32, feedback: f32) -> [f32; 2] {
+        self.send_lp += (x - self.send_lp) * 0.32;
+        let mut out = [0.0; 2];
+        let mut longest = (0.0f32, 0.0f32);
+        for [delay, left, right] in self.taps {
+            if left == 0.0 && right == 0.0 {
+                continue;
+            }
+            let y = self.read(delay);
+            out[0] += y * left;
+            out[1] += y * right;
+            if delay > longest.0 {
+                longest = (delay, y);
+            }
+        }
+        self.feedback_lp += (longest.1 - self.feedback_lp) * 0.25;
+        self.buf[self.at] = self.send_lp + self.feedback_lp * feedback;
+        self.at += 1;
+        if self.at == self.buf.len() {
+            self.at = 0;
+        }
+        out
+    }
+}
+
 /// The mixer's side: kept by the audio thread between buffers.
 pub(super) struct AudioFx {
     chans: HashMap<ChannelId, ChanFx>,
@@ -208,6 +304,10 @@ pub(super) struct AudioFx {
     /// `[feedback, damping, wet]`, gliding to `reverb_target`.
     room: [f32; 3],
     room_target: [f32; 3],
+    echo: Option<Echo>,
+    /// The game's echo taps `[delay s, x, z, gain]` and feedback, as last given.
+    echo_target: ([[f32; 4]; ECHO_TAPS], f32),
+    echo_feedback: f32,
 }
 
 static AUDIO: std::sync::LazyLock<Mutex<AudioFx>> = std::sync::LazyLock::new(|| {
@@ -218,6 +318,9 @@ static AUDIO: std::sync::LazyLock<Mutex<AudioFx>> = std::sync::LazyLock::new(|| 
         reverb: None,
         room: [0.8, 0.4, 0.0],
         room_target: [0.8, 0.4, 0.0],
+        echo: None,
+        echo_target: ([[0.0; 4]; ECHO_TAPS], 0.0),
+        echo_feedback: 0.0,
     })
 });
 
@@ -229,10 +332,12 @@ impl AudioFx {
     /// The start of a buffer of `frames`: the game's targets taken, the mixer's sounds
     /// handed to the game, and each sound's glide for this buffer.
     fn begin(&mut self, mixer: &Mixer, frames: usize, rate: u32) {
+        // The reverb's input, then the echo's.
         self.reverb_in.clear();
-        self.reverb_in.resize(frames, 0.0);
+        self.reverb_in.resize(frames * 2, 0.0);
         if let Ok(mut shared) = SHARED.try_lock() {
             shared.listener = mixer.listener;
+            self.echo_target = (shared.echo, shared.echo_feedback);
             shared.sources.clear();
             for (id, c) in &mixer.channels {
                 if c.state == State::Playing && !c.relative && matches!(c.samples, Some((_, _, 1))) {
@@ -291,6 +396,38 @@ impl AudioFx {
         for (current, target) in self.room.iter_mut().zip(self.room_target) {
             *current += (target - *current) * room_glide;
         }
+        // The echo's taps glide to the game's: their times slowly (a moving listener's
+        // walls come and go), their gains a little faster, each panned where its wall is.
+        if self.echo.as_ref().is_none_or(|e| e.rate != rate) {
+            self.echo = Some(Echo::new(rate));
+        }
+        if let Some(echo) = self.echo.as_mut() {
+            let delay_glide = 1.0 - (-seconds / 0.5).exp();
+            let gain_glide = 1.0 - (-seconds / 0.25).exp();
+            let yaw = mixer.listener_yaw.to_radians();
+            let right = [-yaw.cos(), -yaw.sin()];
+            let (taps, feedback) = self.echo_target;
+            for (tap, [delay_s, x, z, gain]) in echo.taps.iter_mut().zip(taps) {
+                let delay = delay_s.clamp(0.0, ECHO_MAX_SECONDS) * rate as f32;
+                let pan = (x * right[0] + z * right[1]).clamp(-1.0, 1.0);
+                let angle = (pan + 1.0) * std::f32::consts::FRAC_PI_4;
+                let gain = gain.clamp(0.0, 1.0);
+                let (left, right_gain) = (angle.cos() * gain, angle.sin() * gain);
+                if gain > 0.0 && (tap[1] == 0.0 && tap[2] == 0.0) {
+                    // A tap coming in starts at its time, not gliding from the last one's.
+                    tap[0] = delay;
+                } else if gain > 0.0 {
+                    tap[0] += (delay - tap[0]) * delay_glide;
+                }
+                tap[1] += (left - tap[1]) * gain_glide;
+                tap[2] += (right_gain - tap[2]) * gain_glide;
+                if tap[1].abs() < 1e-4 && tap[2].abs() < 1e-4 && gain == 0.0 {
+                    tap[1] = 0.0;
+                    tap[2] = 0.0;
+                }
+            }
+            self.echo_feedback += (feedback - self.echo_feedback) * gain_glide;
+        }
     }
 
     /// The end of the buffer: the reverb added to `data`.
@@ -304,13 +441,29 @@ impl AudioFx {
         };
         let feedback = feedback.clamp(0.0, 0.95);
         let damp = damp.clamp(0.0, 0.95);
-        for (frame, x) in data.chunks_mut(channels.max(1)).zip(&self.reverb_in) {
+        let frames = self.reverb_in.len() / 2;
+        let (room_in, echo_in) = self.reverb_in.split_at(frames);
+        for (frame, x) in data.chunks_mut(channels.max(1)).zip(room_in) {
             let [l, r] = reverb.process(x * 0.1, feedback, damp);
             if channels >= 2 {
                 frame[0] += l * wet;
                 frame[1] += r * wet;
             } else {
                 frame[0] += (l + r) * 0.5 * wet;
+            }
+        }
+        // The distant echo, after the room.
+        let Some(echo) = self.echo.as_mut() else {
+            return;
+        };
+        let echo_feedback = self.echo_feedback.clamp(0.0, 0.6);
+        for (frame, x) in data.chunks_mut(channels.max(1)).zip(echo_in) {
+            let [l, r] = echo.process(*x, echo_feedback);
+            if channels >= 2 {
+                frame[0] += l;
+                frame[1] += r;
+            } else {
+                frame[0] += (l + r) * 0.5;
             }
         }
     }

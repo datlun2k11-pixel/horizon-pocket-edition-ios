@@ -1,6 +1,6 @@
 [mod]
 id = "sound_physics"
-version = "1.0.0"
+version = "1.1.0"
 priority = 100
 
 # Built for this edition's Horizon: besides the hook points it mixes the game's
