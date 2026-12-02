@@ -143,9 +143,7 @@ const NOTES: &[Notes] = &[
         // A fix alone: the card has no Controls or New part.
         controls: &[],
         new: &[],
-        fixed: &[
-            "A server's resource pack, as on CubeCraft, no longer spoils the touch buttons.",
-        ],
+        fixed: &["A server's resource pack, as on CubeCraft, no longer spoils the touch buttons."],
         // 1.1.3, 1.1.2, 1.1.1 and 1.1.0 came out days before: their news is said again, the
         // newest first, for whoever skipped them. 1.1.2's part names the New mods button: kept.
         earlier: &[EARLIER_1_1_3, EARLIER_1_1_2, EARLIER_1_1_1, EARLIER_1_1_0],
