@@ -5,6 +5,9 @@ run-name: Release ${{ inputs.tag || 'from project.yml' }} · from ios run ${{ in
 # (`v<version>-shared-worlds-mods`, crates/horizon-client/src/ios_releases.rs): an app built from
 # this fork is offered it when it is newer than its own version. The release is then read back as
 # the app reads it, to check it would be offered.
+# Where the workflow's token may not make a release (it answers 403), the owner makes it a draft
+# first (`gh release create <tag> --draft --target <the run's commit>`): this attaches the .ipa,
+# writes the notes and publishes it.
 on:
   workflow_dispatch:
     inputs:
@@ -112,12 +115,18 @@ jobs:
           }
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             run gh release upload "$TAG" "$NAME" -R "$GITHUB_REPOSITORY" --clobber
-            run gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --prerelease=false --notes "$notes"
+            latest="--latest=false"
+            if [ "$LATEST" = "true" ]; then latest="--latest"; fi
+            run gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --prerelease=false \
+              --notes "$notes" "$latest"
           else
             latest="--latest=false"
             if [ "$LATEST" = "true" ]; then latest="--latest"; fi
             run gh release create "$TAG" "$NAME" -R "$GITHUB_REPOSITORY" --target "$SHA" \
-              --title "Horizon PE: Shared Worlds + Mods ${TAG#v}" --notes "$notes" "$latest"
+              --title "Horizon PE: Shared Worlds + Mods ${TAG#v}" --notes "$notes" "$latest" || {
+              echo "::error::This repository's token may not make a release (or its tag) here. Make it a draft first, then run this again: gh release create $TAG --draft --target $SHA --title 'Horizon PE: Shared Worlds + Mods ${TAG#v}' --notes x"
+              exit 1
+            }
           fi
       - name: Read back as the app reads it
         env:
