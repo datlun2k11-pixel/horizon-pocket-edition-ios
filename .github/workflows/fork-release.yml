@@ -100,14 +100,24 @@ jobs:
           URL: ${{ steps.run.outputs.url }}
         run: |
           set -euo pipefail
-          notes="${NOTES_IN:-Horizon PE: Shared Worlds + Mods ${TAG#v}, this fork's build with its built-in native mods (from $URL). Unsigned: sideload it (AltStore, SideStore, Sideloadly, TrollStore).}"
+          notes="${NOTES_IN:-Horizon PE: Shared Worlds + Mods ${TAG#v}, this fork's build with its built-in native mods, from $URL. Unsigned: sideload it with AltStore, SideStore, Sideloadly or LiveContainer.}"
+          # Each gh call says what went wrong in an annotation: the run's log is not always at hand.
+          run() {
+            local out
+            if ! out=$("$@" 2>&1); then
+              echo "::error::$1 $2 $3 failed: $(echo "$out" | tr '\n' ' ' | cut -c1-900)"
+              return 1
+            fi
+            echo "$out"
+          }
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$TAG" "$NAME" -R "$GITHUB_REPOSITORY" --clobber
-            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --prerelease=false --notes "$notes"
+            run gh release upload "$TAG" "$NAME" -R "$GITHUB_REPOSITORY" --clobber
+            run gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --prerelease=false --notes "$notes"
           else
-            latest=$([ "$LATEST" = "true" ] && echo "--latest" || echo "--latest=false")
-            gh release create "$TAG" "$NAME" -R "$GITHUB_REPOSITORY" --target "$SHA" \
-              --title "Horizon PE: Shared Worlds + Mods ${TAG#v}" --notes "$notes" $latest
+            latest="--latest=false"
+            if [ "$LATEST" = "true" ]; then latest="--latest"; fi
+            run gh release create "$TAG" "$NAME" -R "$GITHUB_REPOSITORY" --target "$SHA" \
+              --title "Horizon PE: Shared Worlds + Mods ${TAG#v}" --notes "$notes" "$latest"
           fi
       - name: Read back as the app reads it
         env:
