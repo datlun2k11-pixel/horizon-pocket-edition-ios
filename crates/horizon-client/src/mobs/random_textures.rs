@@ -758,6 +758,8 @@ mod tests {
         );
         let data = data();
         let mut m = mob(Species::Creeper);
+        // A creeper draws its type's texture.
+        Arc::make_mut(&mut m.kind).texture = CREEPER.into();
         choose(&mut m, &t, &data, Some(seen("minecraft:plains")), 0);
         assert_eq!(texture(&m, &t, CREEPER), None, "no rule matches");
         let dark_nether = Live {

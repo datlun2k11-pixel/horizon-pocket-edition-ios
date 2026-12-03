@@ -589,7 +589,10 @@ mod tests {
         // 1.1.6 carries 1.1.5, then the same five.
         let newest = super::notes("1.1.6").expect("1.1.6's notes");
         let carried: Vec<_> = newest.earlier.iter().map(|e| e.version).collect();
-        assert_eq!(carried, ["1.1.5", "1.1.4", "1.1.3", "1.1.2", "1.1.1", "1.1.0"]);
+        assert_eq!(
+            carried,
+            ["1.1.5", "1.1.4", "1.1.3", "1.1.2", "1.1.1", "1.1.0"]
+        );
         // Its 1.1.2 part names the New mods button: the card has it.
         assert!(notes.mods_list);
         let older = super::notes("1.1.2").expect("1.1.2's notes");
