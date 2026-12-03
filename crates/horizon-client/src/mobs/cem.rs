@@ -261,10 +261,7 @@ const MAX_MODEL_VARIANTS: u32 = 16;
 /// `models.<n>` read as a texture rule's list (its `textures.<n>` belong to the random textures),
 /// and the `<name><k>.jem` files beside it its rules name. `None` without `models.<n>` or any
 /// such file: Fresh Animations' `models.2=1` only names the file itself.
-fn random_models(
-    root: &ResourceSource,
-    path: &str,
-) -> Option<(random::Rules, Vec<(u32, String)>)> {
+fn random_models(root: &ResourceSource, path: &str) -> Option<(random::Rules, Vec<(u32, String)>)> {
     let stem = path.strip_suffix(".jem")?;
     let bytes = root
         .read_limited(&format!("{stem}.properties"), MAX_BYTES as u64)
@@ -1374,7 +1371,10 @@ mod tests {
         // Fresh Animations' rules name only the file itself: no random models.
         let files = [
             ("optifine/cem/zombie.jem", base.as_str()),
-            ("optifine/cem/zombie.properties", "models.2=1\nnbt.2.HasNectar=0"),
+            (
+                "optifine/cem/zombie.properties",
+                "models.2=1\nnbt.2.HasNectar=0",
+            ),
         ];
         let models = models_of("fresh", &files, &tree);
         assert!(!models.has_random_models());

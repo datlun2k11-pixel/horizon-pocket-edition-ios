@@ -594,9 +594,8 @@ impl Rule {
                 .is_none_or(|l| fact.is_some_and(|v| l.contains(v)))
         };
         let floats = |list: &Option<Vec<(f32, f32)>>, fact: Option<f32>| {
-            list.as_ref().is_none_or(|l| {
-                fact.is_some_and(|v| l.iter().any(|&(lo, hi)| lo <= v && v <= hi))
-            })
+            list.as_ref()
+                .is_none_or(|l| fact.is_some_and(|v| l.iter().any(|&(lo, hi)| lo <= v && v <= hi)))
         };
         let flag = |want: Option<bool>, fact: Option<bool>| want.is_none_or(|w| fact == Some(w));
         let named = |list: &[(Name, bool)], fact: Option<&str>, namespace: bool| {
@@ -1166,7 +1165,10 @@ mod tests {
             angry: Some(false),
             ..Default::default()
         };
-        assert!(check("textures.1=2\ncreeperCharged.1=true", creeper.clone()));
+        assert!(check(
+            "textures.1=2\ncreeperCharged.1=true",
+            creeper.clone()
+        ));
         assert!(check("textures.1=2\nangry.1=false", creeper.clone()));
         assert!(!check("textures.1=2\nangry.1=true", creeper));
         let panda = Facts {
@@ -1201,7 +1203,10 @@ mod tests {
             items: Some(Items::default()),
             ..Default::default()
         };
-        assert!(check("textures.1=2\nitems.1=book cool_mod:sunglasses", armed.clone()));
+        assert!(check(
+            "textures.1=2\nitems.1=book cool_mod:sunglasses",
+            armed.clone()
+        ));
         assert!(check("textures.1=2\nitems.1=holding", armed.clone()));
         assert!(check("textures.1=2\nitems.1=any", armed.clone()));
         assert!(!check("textures.1=2\nitems.1=wearing", armed.clone()));
@@ -1214,7 +1219,10 @@ mod tests {
             teammate: Some(true),
             ..Default::default()
         };
-        assert!(check("textures.1=2\nteams.1=blue \"Red Team\"", red.clone()));
+        assert!(check(
+            "textures.1=2\nteams.1=blue \"Red Team\"",
+            red.clone()
+        ));
         assert!(check("textures.1=2\nisTeammate.1=true", red.clone()));
         assert!(!check("textures.1=2\nteams.1=!\"Red Team\"", red));
         assert!(
@@ -1234,7 +1242,10 @@ mod tests {
              distanceFromPlayer.1=10-20\nlanguage.1=en_us vi_VN",
             nether.clone()
         ));
-        assert!(check("textures.1=2\ndimension.1=print:minecraft:the_nether", nether.clone()));
+        assert!(check(
+            "textures.1=2\ndimension.1=print:minecraft:the_nether",
+            nether.clone()
+        ));
         for rule in [
             "dimension.1=overworld",
             "light.1=8-15",
@@ -1242,7 +1253,10 @@ mod tests {
             "language.1=en_us",
             "isSpawner.1=false",
         ] {
-            assert!(!check(&format!("textures.1=2\n{rule}"), nether.clone()), "{rule}");
+            assert!(
+                !check(&format!("textures.1=2\n{rule}"), nether.clone()),
+                "{rule}"
+            );
         }
     }
 
