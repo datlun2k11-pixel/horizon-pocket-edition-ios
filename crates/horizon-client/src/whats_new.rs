@@ -166,7 +166,13 @@ const NOTES: &[Notes] = &[
         new: &[],
         fixed: &["A server's resource pack, as on CubeCraft, no longer spoils the touch buttons."],
         // This fork's 1.1.4 and the releases before it: said again, the newest first.
-        earlier: &[EARLIER_1_1_4, EARLIER_1_1_3, EARLIER_1_1_2, EARLIER_1_1_1, EARLIER_1_1_0],
+        earlier: &[
+            EARLIER_1_1_4,
+            EARLIER_1_1_3,
+            EARLIER_1_1_2,
+            EARLIER_1_1_1,
+            EARLIER_1_1_0,
+        ],
         mods_list: true,
     },
     Notes {
