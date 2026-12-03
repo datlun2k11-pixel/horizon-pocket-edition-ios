@@ -100,7 +100,7 @@ jobs:
           URL: ${{ steps.run.outputs.url }}
         run: |
           set -euo pipefail
-          notes="${NOTES_IN:-Horizon PE: Shared Worlds + Mods ${TAG#v}, this fork's build with its built-in native mods, from $URL. Unsigned: sideload it with AltStore, SideStore, Sideloadly or LiveContainer.}"
+          notes="${NOTES_IN:-Horizon PE: Shared Worlds + Mods ${TAG#v}, a build of this fork with its built-in native mods, from $URL. Unsigned: sideload it with AltStore, SideStore, Sideloadly or LiveContainer.}"
           # Each gh call says what went wrong in an annotation: the run's log is not always at hand.
           run() {
             local out
