@@ -16,7 +16,7 @@
 
 use super::render::DYE_NAMES;
 use super::{Mob, MobData, Species};
-use horizon_optifine::random::{self, Block, Facts, Weather};
+use horizon_optifine::random::{self, Block, Clock, Facts, Items, Weather};
 use horizon_optifine::random_textures::RandomTextures;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -31,6 +31,42 @@ pub struct Seen {
     pub moon_phase: i32,
     pub day_time: i32,
     pub weather: Weather,
+}
+
+/// What the world says of the mob at each check, for ETF's conditions: read fresh every time.
+#[derive(Clone, Debug, Default)]
+pub struct Live {
+    /// `minecraft:overworld`.
+    pub dimension: Option<&'static str>,
+    /// The light level where it is (0-15).
+    pub light: Option<i32>,
+    /// Its distance from the client's player, in blocks.
+    pub distance: Option<f32>,
+    /// Its scoreboard team, and whether that is the client player's.
+    pub team: Option<String>,
+    pub teammate: Option<bool>,
+    /// The game's language (`en_us`).
+    pub language: Option<String>,
+    /// The wall clock, when a rule asks for it.
+    pub clock: Option<Clock>,
+    /// The seed of what it rides.
+    pub vehicle_seed: Option<i32>,
+}
+
+/// The wall clock now, as ETF numbers it.
+pub fn clock_now() -> Clock {
+    use chrono::{Datelike, Timelike};
+    let now = chrono::Local::now();
+    Clock {
+        hour: now.hour() as i32,
+        minute: now.minute() as i32,
+        second: now.second() as i32,
+        month: now.month0() as i32,
+        year: now.year(),
+        week_day: now.weekday().number_from_sunday() as i32,
+        month_day: now.day() as i32,
+        year_day: now.ordinal() as i32,
+    }
 }
 
 /// A mob's variants.
@@ -108,8 +144,13 @@ impl Choice {
 /// An entity's seed from the UUID ints the client keeps (`UUIDUtil.uuidToIntArray`, most
 /// significant first); its entity id when the UUID is unknown.
 pub fn seed(m: &Mob, uuid: Option<[i32; 4]>) -> i32 {
+    entity_seed(m.id, uuid)
+}
+
+/// [`seed`] for any entity: from its UUID ints, else its entity id.
+pub fn entity_seed(id: u32, uuid: Option<[i32; 4]>) -> i32 {
     let long = |hi: i32, lo: i32| (i64::from(hi) << 32) | i64::from(lo as u32);
-    uuid.map_or(m.id as i32, |u| {
+    uuid.map_or(id as i32, |u| {
         random::seed(long(u[0], u[1]), long(u[2], u[3]))
     })
 }
@@ -123,6 +164,18 @@ pub fn choose(
     data: &MobData,
     seen: Option<Seen>,
     seed: i32,
+) {
+    choose_with(m, textures, data, seen, seed, &Live::default());
+}
+
+/// [`choose`], with what the world says of the mob now (`live`).
+pub fn choose_with(
+    m: &mut Mob,
+    textures: &RandomTextures,
+    data: &MobData,
+    seen: Option<Seen>,
+    seed: i32,
+    live: &Live,
 ) {
     let names = super::render::drawn_textures(m, data);
     let mut choice = std::mem::take(&mut m.random_textures);
@@ -155,6 +208,9 @@ pub fn choose(
                 .as_str();
             (format!("minecraft:{name}"), m.extra.villager_level.max(1))
         });
+    let (held, worn) = items(m);
+    let held: Vec<&str> = held.iter().map(|i| &**i).collect();
+    let worn: Vec<&str> = worn.iter().map(|i| &**i).collect();
     let facts = Facts {
         biome: seen.biome.as_deref(),
         y: Some(seen.y),
@@ -168,6 +224,32 @@ pub fn choose(
         day_time: Some(seen.day_time),
         weather: Some(seen.weather),
         size: size(m),
+        creeper_charged: (m.species() == Species::Creeper).then_some(m.extra.charged),
+        angry: Some(angry(m)),
+        player_created: (m.species() == Species::IronGolem).then_some(m.extra.player_created),
+        screaming_goat: (m.species() == Species::Goat).then_some(m.extra.screaming),
+        moving: Some(moving(m)),
+        spawner: Some(false),
+        client_player: Some(false),
+        teammate: Some(live.teammate.unwrap_or(false)),
+        hidden_gene: (m.species() == Species::Panda)
+            .then(|| super::panda::GENES.get(usize::from(m.extra.variant2)).copied())
+            .flatten(),
+        speed: Some(super::finalize::value(m, super::finalize::Attr::MovementSpeed) as f32),
+        jump_strength: Some(super::finalize::value(m, super::finalize::Attr::JumpStrength) as f32),
+        llama_inventory: matches!(m.species(), Species::Llama | Species::TraderLlama)
+            .then(|| super::llama::strength(m)),
+        items: Some(Items {
+            held: &held,
+            worn: &worn,
+        }),
+        team: live.team.as_deref(),
+        dimension: live.dimension,
+        light: live.light,
+        distance: live.distance,
+        language: live.language.as_deref(),
+        clock: live.clock,
+        vehicle_seed: live.vehicle_seed,
     };
     for (i, name) in names.iter().enumerate() {
         let Some(entry) = textures.get(name) else {
@@ -230,6 +312,42 @@ fn color(m: &Mob) -> Option<&str> {
         Species::Llama | Species::TraderLlama => super::llama::carpet(m),
         _ => None,
     }
+}
+
+/// ETF's `items`: the ids of what `m` holds (both hands) and wears (armour, body, saddle).
+fn items(m: &Mob) -> (Vec<std::sync::Arc<str>>, Vec<std::sync::Arc<str>>) {
+    use horizon_items::equipment::{MAINHAND, OFFHAND};
+    let id = |slot| {
+        m.extra
+            .equipment
+            .get(slot)
+            .filter(|s| s.count > 0 && !matches!(&*s.item, "air" | "minecraft:air"))
+            .map(|s| s.item.clone())
+    };
+    let held = [MAINHAND, OFFHAND].into_iter().filter_map(id).collect();
+    let worn = (0..8)
+        .filter(|&slot| slot != MAINHAND && slot != OFFHAND)
+        .filter_map(id)
+        .collect();
+    (held, worn)
+}
+
+/// ETF's `angry`: an enderman's open mouth, an aggressive panda, a mob angry at or attacking
+/// something.
+fn angry(m: &Mob) -> bool {
+    match m.species() {
+        Species::Enderman => m.extra.flag,
+        Species::Panda => super::panda::is_aggressive(m),
+        _ => m.extra.anger > 0 || m.extra.angry_at.is_some() || m.ai.target.is_some(),
+    }
+}
+
+/// ETF's `moving`: sideways movement since the last tick (ETF ignores vertical movement).
+fn moving(m: &Mob) -> bool {
+    const STILL: f64 = 1.0e-4;
+    let (dx, dz) = (m.position.x - m.previous.x, m.position.z - m.previous.z);
+    dx * dx + dz * dz > STILL * STILL
+        || m.velocity.x * m.velocity.x + m.velocity.z * m.velocity.z > STILL * STILL
 }
 
 /// `sizes`, as the docs number them: a slime's or magma cube's size less one (0 small, 1 medium,
@@ -597,5 +715,67 @@ mod tests {
         // The low int is unsigned: UUID(0x00000000ffffffff, 0).hashCode() = 0 ^ 0xffffffff.
         assert_eq!(seed(&m, Some([0, -1, 0, 0])), -1);
         assert_eq!(seed(&m, None), 1, "the entity id");
+    }
+
+    #[test]
+    fn etf_conditions_read_the_mob_and_the_world() {
+        const CREEPER: &str = "entity/creeper/creeper";
+        let t = pack(
+            "etf",
+            &[
+                (
+                    "creeper/creeper.properties",
+                    "textures.1=2\ncreeperCharged.1=true\n\
+                     textures.2=3\ndimension.2=the_nether\nlight.2=0-7",
+                ),
+                ("creeper/creeper2.png", ""),
+                ("creeper/creeper3.png", ""),
+            ],
+        );
+        let data = data();
+        let mut m = mob(Species::Creeper);
+        choose(&mut m, &t, &data, Some(seen("minecraft:plains")), 0);
+        assert_eq!(texture(&m, &t, CREEPER), None, "no rule matches");
+        let dark_nether = Live {
+            dimension: Some("minecraft:the_nether"),
+            light: Some(4),
+            ..Default::default()
+        };
+        choose_with(&mut m, &t, &data, None, 0, &dark_nether);
+        let creeper3 = variant("entity/creeper/creeper3");
+        assert_eq!(texture(&m, &t, CREEPER), Some(creeper3.as_str()));
+        m.extra.charged = true;
+        choose_with(&mut m, &t, &data, None, 0, &dark_nether);
+        let creeper2 = variant("entity/creeper/creeper2");
+        assert_eq!(texture(&m, &t, CREEPER), Some(creeper2.as_str()));
+    }
+
+    #[test]
+    fn etf_mob_facts() {
+        let mut m = mob(Species::Zombie);
+        assert!(!moving(&m));
+        m.position.x = 0.5;
+        assert!(moving(&m), "sideways since the last tick");
+        m.previous = m.position;
+        m.position.y = 3.0;
+        assert!(!moving(&m), "vertical movement doesn't count");
+        assert!(!angry(&m));
+        m.extra.anger = 100;
+        assert!(angry(&m));
+        let (held, worn) = items(&m);
+        assert!(held.is_empty() && worn.is_empty());
+        m.extra.equipment.set(
+            horizon_items::equipment::HEAD,
+            Some(horizon_items::items::ItemStack {
+                item: "minecraft:carved_pumpkin".into(),
+                count: 1,
+                damage: 0,
+                extra: None,
+            }),
+        );
+        let (held, worn) = items(&m);
+        assert!(held.is_empty());
+        assert_eq!(worn.len(), 1);
+        assert_eq!(&*worn[0], "minecraft:carved_pumpkin");
     }
 }
