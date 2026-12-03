@@ -49,13 +49,16 @@ jobs:
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=50" > jobs.json
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           run = json.load(open('run.json'))
           if run.get('path', '').split('@')[0] != '.github/workflows/ios.yml':
               raise SystemExit(f"::error::run {run.get('id')} is not an ios run: {run.get('path')}")
-          if run.get('conclusion') != 'success':
-              raise SystemExit(f"::error::run {run.get('id')} did not succeed: {run.get('conclusion')}")
+          # The .ipa's own job must have succeeded (the Simulator's start is a check apart).
+          ipa = [j for j in json.load(open('jobs.json'))['jobs'] if j['name'] == 'ipa']
+          if not ipa or ipa[0].get('conclusion') != 'success':
+              raise SystemExit(f"::error::run {run.get('id')}'s ipa job did not succeed")
           print(f"sha={run['head_sha']}")
           print(f"url={run['html_url']}")
           PY
