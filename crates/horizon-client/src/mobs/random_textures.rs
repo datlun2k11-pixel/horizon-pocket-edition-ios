@@ -233,7 +233,11 @@ pub fn choose_with(
         client_player: Some(false),
         teammate: Some(live.teammate.unwrap_or(false)),
         hidden_gene: (m.species() == Species::Panda)
-            .then(|| super::panda::GENES.get(usize::from(m.extra.variant2)).copied())
+            .then(|| {
+                super::panda::GENES
+                    .get(usize::from(m.extra.variant2))
+                    .copied()
+            })
             .flatten(),
         speed: Some(super::finalize::value(m, super::finalize::Attr::MovementSpeed) as f32),
         jump_strength: Some(super::finalize::value(m, super::finalize::Attr::JumpStrength) as f32),

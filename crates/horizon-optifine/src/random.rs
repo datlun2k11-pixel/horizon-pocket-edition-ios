@@ -289,16 +289,13 @@ impl Rules {
     /// The first matching rule's pick, `None` when no rule matches: the texture itself, even
     /// where a `<name>1.png` replaces variant 1 (ETF).
     pub fn matching(&self, facts: &Facts, seed: i32) -> Option<u32> {
-        self.rules
-            .iter()
-            .find(|r| r.matches(facts))
-            .map(|r| {
-                let seed = match (r.vehicle_seed, facts.vehicle_seed) {
-                    (true, Some(vehicle)) => vehicle,
-                    _ => seed,
-                };
-                r.pick(seed)
-            })
+        self.rules.iter().find(|r| r.matches(facts)).map(|r| {
+            let seed = match (r.vehicle_seed, facts.vehicle_seed) {
+                (true, Some(vehicle)) => vehicle,
+                _ => seed,
+            };
+            r.pick(seed)
+        })
     }
 
     /// Whether any rule reads a fact that changes while the entity lives (name, profession,
@@ -328,7 +325,9 @@ impl Rules {
 
     /// Whether any rule asks for the wall clock (the caller need not read it otherwise).
     pub fn reads_clock(&self) -> bool {
-        self.rules.iter().any(|r| r.clock.iter().any(Option::is_some))
+        self.rules
+            .iter()
+            .any(|r| r.clock.iter().any(Option::is_some))
     }
 
     /// The highest variant index any rule lists (at most [`MAX_INDEX`]).

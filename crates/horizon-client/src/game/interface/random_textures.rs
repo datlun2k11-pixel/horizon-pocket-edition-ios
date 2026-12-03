@@ -5,7 +5,9 @@
 
 use super::Game;
 use horizon_client::mobs::Mob;
-use horizon_client::mobs::random_textures::{Live, Seen, choose_with, clock_now, entity_seed, seed};
+use horizon_client::mobs::random_textures::{
+    Live, Seen, choose_with, clock_now, entity_seed, seed,
+};
 use horizon_core::geometry::Vec3;
 use horizon_optifine::random::{Clock, Weather};
 
@@ -33,7 +35,14 @@ impl Game<'_> {
             let seen = (!m.random_textures.has_seen()).then(|| self.seen_at(m.position));
             let mut live = self.live_at(m);
             live.clock = Some(*clock.get_or_insert_with(clock_now));
-            choose_with(&mut self.mobs[i], &textures, res.mob_data(), seen, seed, &live);
+            choose_with(
+                &mut self.mobs[i],
+                &textures,
+                res.mob_data(),
+                seen,
+                seed,
+                &live,
+            );
         }
     }
 

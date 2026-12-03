@@ -35,11 +35,19 @@ jobs:
           cargo fmt --all
           find crates/horizon-client/src/game -name '*.rs' -print0 | xargs -0 rustfmt --edition 2024 --config skip_children=true
           if ! git diff --quiet; then
-            git diff > "$RUNNER_TEMP/fmt.diff"
-            # One annotation holding the patch: newlines and percent signs escaped as the
-            # workflow command format needs them.
-            body=$(head -c 60000 "$RUNNER_TEMP/fmt.diff" | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')
-            echo "::error title=rustfmt patch::${body}"
+            git diff --unified=1 > "$RUNNER_TEMP/fmt.diff"
+            # The patch in annotations of at most 3000 bytes each (an annotation keeps about 4 KB),
+            # numbered; newlines and percent signs escaped as workflow commands need them.
+            split -b 3000 -d -a 2 "$RUNNER_TEMP/fmt.diff" "$RUNNER_TEMP/fmt.part."
+            n=0
+            for part in "$RUNNER_TEMP"/fmt.part.*; do
+              n=$((n + 1))
+              level=error
+              [ "$n" -gt 10 ] && level=warning
+              [ "$n" -gt 20 ] && level=notice
+              body=$(sed 's/%/%25/g' "$part" | sed ':a;N;$!ba;s/\n/%0A/g')
+              echo "::${level} title=rustfmt patch part ${n}::${body}"
+            done
             exit 1
           fi
 
