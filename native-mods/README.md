@@ -1,6 +1,7 @@
 # The native mods in this folder
 
-`wrench` is Starling's own example. `sound_physics` and `block_debris` are this fork's own (below).
+`wrench` is Starling's own example. `sound_physics`, `block_debris`, `freecam`, `freelook`,
+`vein_miner`, `footsteps` and `lively_hands` are this fork's own (below).
 The other fifteen are the mods Horizon PE: Shared Worlds + Mods
 is built with (`docs/shared-worlds-mods.md`): each folder is its author's bundle for Minecraft 26.3
 as published in Horizon's mod registry (https://horizon-rust.github.io/horizon-mods), unpacked.
@@ -29,10 +30,17 @@ edition is built from exactly these sources.
 
 | Folder | Mod, version | What it does | Licence |
 | --- | --- | --- | --- |
-| `sound_physics` | Sound Physics 1.0.0 | Real occlusion, low-pass and reverb on the game's sounds, measured against the world each frame: sounds behind blocks are quieter and muffled by what they are made of (wool absorbs, stone stops, glass barely does), caves and stone rooms ring, under water everything is dull. It mixes through a copy of the mixer (`audio::mix_with`) with the effects added while it is on. Inspired by Sound Physics Remastered (henkelmax, sonicether); written anew, no code shared | MIT |
+| `sound_physics` | Sound Physics 1.1.0 | Real occlusion, low-pass and reverb on the game's sounds, measured against the world each frame: sounds behind blocks are quieter and muffled by what they are made of (wool absorbs, stone stops, glass barely does), caves and stone rooms ring, under water everything is dull. A distant echo: rays all around find far walls, cliffs and hillsides, which become a panned multi-tap delay (the time sound takes there and back), fed back between facing walls. It mixes through a copy of the mixer (`audio::mix_with`) with the effects added while it is on. Inspired by Sound Physics Remastered (henkelmax, sonicether); written anew, no code shared | MIT |
 | `block_debris` | Block Debris 1.0.0 | A broken block bursts into small solid pieces of itself (its own model, lit where each is) that fly, tumble, fall, bounce off the ground and settle before they fade; drawn only, nothing in the world changes | MIT |
 
-Both have a page in **Options > Mods** (on/off and their levels) and can be turned off there.
+| `freecam` | Freecam 1.0.0 | The camera leaves the player and flies on its own (`camera_view`, `turn_player`, the movement keys taken for it); the Freecam key (U) or a touch button bound to it, wheel for speed, Ctrl to fly faster. After umbx-dot's horizon-freecam (MIT); written anew | MIT |
+| `freelook` | Freelook 1.0.0 | Hold Left Alt (or toggle) to look around the player while they keep their direction; the view eases back when let go | MIT |
+| `vein_miner` | Vein Miner 1.0.0 | Sneak and break an ore: the touching blocks of it (deepslate too) are broken as the player breaks them, through the game's own player break (tool wear, drops, experience), when the held tool is right for them; a block limit, always-on, any-block veins and tool protection can be set | MIT |
+| `footsteps` | Footsteps 1.0.0 | Layers over the player's own steps, in the spirit of Presence Footsteps: a heel and a toe, armour that clinks by its material, plants that rustle, wading and wet feet, a thud on landing | MIT |
+| `lively_hands` | Lively Hands 1.0.0 | The first-person hands sway and bob with the steps, lean in when sprinting, sink when sneaking, float on a jump, dip on landing, trail a quick turn, punch with each swing and breathe when still (spring physics on the hands' view space, `HandSway::to_world`). In the spirit of Punchy! and living-hands | MIT |
+
+Each has a page in **Options > Mods** (on/off and its settings) and can be turned off there. The
+keys of Freecam and Freelook are listed on their pages and can be bound to a touch button.
 
 ## Changed here
 

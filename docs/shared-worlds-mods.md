@@ -33,8 +33,13 @@ or open it to change its settings and keys. Their sources, as built, are in the 
 | SmartF3 | 0.1.0 | A tidier F3 debug screen | d3grando | MIT | [d3grando/smartf3](https://github.com/d3grando/smartf3) |
 | ContinuityHorizon | 0.1.7 | Connected textures | tariksabanuz | MIT | [tariksabanuz/ContinuityHorizon](https://github.com/tariksabanuz/ContinuityHorizon) |
 | Better Dynamic Lights | 1.0.3 | Held and dropped light sources light the world | DeportedToHell | MIT | [DeportedToHell/MCRE-Mods](https://github.com/DeportedToHell/MCRE-Mods) |
-| Sound Physics | 1.0.0 | Sounds muffled by the blocks in their way, caves that echo, dull sound under water (after Sound Physics Remastered) | this fork | MIT | [`native-mods/sound_physics`](../native-mods/sound_physics) |
+| Sound Physics | 1.1.0 | Sounds muffled by the blocks in their way, caves that ring, far cliffs and ravines that echo back, dull sound under water (after Sound Physics Remastered) | this fork | MIT | [`native-mods/sound_physics`](../native-mods/sound_physics) |
 | Block Debris | 1.0.0 | A broken block bursts into small pieces that tumble, bounce and settle | this fork | MIT | [`native-mods/block_debris`](../native-mods/block_debris) |
+| Freecam | 1.0.0 | Fly the camera away from the player (U, or a touch button) | this fork | MIT | [`native-mods/freecam`](../native-mods/freecam) |
+| Freelook | 1.0.0 | Hold Left Alt to look around while walking on | this fork | MIT | [`native-mods/freelook`](../native-mods/freelook) |
+| Vein Miner | 1.0.0 | Sneak and mine one ore: the whole vein comes out | this fork | MIT | [`native-mods/vein_miner`](../native-mods/vein_miner) |
+| Footsteps | 1.0.0 | Heel and toe steps, armour that clinks, plants that rustle, wet feet (after Presence Footsteps) | this fork | MIT | [`native-mods/footsteps`](../native-mods/footsteps) |
+| Lively Hands | 1.0.0 | First-person hands that sway, bob, lean and punch as you move (after Punchy!) | this fork | MIT | [`native-mods/lively_hands`](../native-mods/lively_hands) |
 
 Nine of them differ from their authors' releases here, each marked "Horizon PE" in its source:
 Coordinates HUD, Armor Status and Enchantment Hints ([below](#what-was-changed-in-three-mods)), and
@@ -153,7 +158,7 @@ In a fork, **Actions > ios > Run workflow**, **Use workflow from** `shared-world
 and keep the unsigned .ipa**, and put this in **Native mods to build in**:
 
 ```
-appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoom block_debris sound_physics
+appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoom block_debris sound_physics freecam freelook vein_miner footsteps lively_hands
 ```
 
 A mod id that is a folder of `native-mods/` is built from that folder (these fifteen, as changed

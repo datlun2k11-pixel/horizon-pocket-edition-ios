@@ -8,8 +8,9 @@
 //! offered its own edition's releases: another's is another game to its player.
 use crate::starling_releases::{Update, newer};
 
-/// The repository the releases come out in, as GitHub's API names it.
-pub const REPOSITORY: &str = "shopifygav222/horizon-pocket-edition-ios";
+/// The repository the releases come out in, as GitHub's API names it. This fork's own: its
+/// releases (with its own built-in native mods) are the ones its apps are offered.
+pub const REPOSITORY: &str = "vetcuongje-boop/horizon-pocket-edition-ios";
 
 /// An edition of the app.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
