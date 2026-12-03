@@ -81,6 +81,8 @@ pub struct Choice {
     picks: Vec<(usize, u32)>,
     /// The body texture's variant.
     primary: Option<u32>,
+    /// The random model number of each custom model layer that has them (`cow#main`).
+    models: Vec<(String, u32)>,
     /// Ticks until the next check of the facts that change.
     countdown: u8,
     /// Drawing found a texture with rules and no pick: choose on the next tick, unless a miss
@@ -100,6 +102,7 @@ impl Clone for Choice {
             generation: self.generation,
             picks: self.picks.clone(),
             primary: self.primary,
+            models: self.models.clone(),
             countdown: self.countdown,
             missed: AtomicBool::new(self.missed.load(Ordering::Relaxed)),
             answered: self.answered,
@@ -114,6 +117,11 @@ impl Choice {
     /// Whether the mob's first sighting is recorded.
     pub fn has_seen(&self) -> bool {
         self.seen.is_some()
+    }
+
+    /// The random model number chosen for the custom model layer `key`, if it has them.
+    pub fn model(&self, key: &str) -> Option<u32> {
+        self.models.iter().find(|(k, _)| k == key).map(|&(_, n)| n)
     }
 
     /// Called once a tick: whether [`choose`] should run now. It does on first sight, after the
@@ -255,6 +263,18 @@ pub fn choose_with(
         clock: live.clock,
         vehicle_seed: live.vehicle_seed,
     };
+    // Random models, chosen by the same facts (1 is the `.jem` itself).
+    choice.models.clear();
+    {
+        let cem = data
+            .cem
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for (key, rules) in cem.random_layers(&m.kind.id) {
+            let number = rules.matching(&facts, seed).unwrap_or(1);
+            choice.models.push((key.to_owned(), number));
+        }
+    }
     for (i, name) in names.iter().enumerate() {
         let Some(entry) = textures.get(name) else {
             continue;

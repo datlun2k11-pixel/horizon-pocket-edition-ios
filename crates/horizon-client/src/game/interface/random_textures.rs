@@ -19,7 +19,13 @@ impl Game<'_> {
             .random_textures
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if textures.is_empty() {
+        let random_models = res
+            .mob_data()
+            .cem
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .has_random_models();
+        if textures.is_empty() && !random_models {
             return;
         }
         // Read once a tick, and only when some mob checks.
