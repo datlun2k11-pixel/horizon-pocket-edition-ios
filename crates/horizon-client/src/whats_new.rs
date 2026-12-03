@@ -158,13 +158,55 @@ const EARLIER_1_1_4: Earlier = Earlier {
     fixed: FIXED_1_1_4,
 };
 
+/// 1.1.4's notes under a release two after it.
+const EARLIER_1_1_4_AGO: Earlier = Earlier {
+    heading: "In 1.1.4",
+    ..EARLIER_1_1_4
+};
+const FIXED_1_1_5: &[&str] =
+    &["A server's resource pack, as on CubeCraft, no longer spoils the touch buttons."];
+
+/// 1.1.5's notes under a later release's: all of them (a fix alone).
+const EARLIER_1_1_5: Earlier = Earlier {
+    heading: "In 1.1.5, the release before",
+    version: "1.1.5",
+    controls: &[],
+    new: &[],
+    fixed: FIXED_1_1_5,
+};
+
 const NOTES: &[Notes] = &[
+    Notes {
+        version: "1.1.6",
+        // This fork's own release: packs made for Entity Texture and Model Features, mods.
+        controls: &[],
+        new: &[
+            "Packs made for Entity Texture Features, like Patrix, now look as meant.",
+            "Mob textures follow a pack's rules: name, biome, health, items, time and more.",
+            "Random mob models: a pack's numbered models are picked per mob.",
+            "New mods: Death Coordinates, Durability Notifier and Day Clock.",
+        ],
+        fixed: &[
+            "Turning a broken resource pack on or off no longer closes the game.",
+            "Big resource packs fit on iPhones with less memory.",
+        ],
+        // This fork's 1.1.5 and the releases before it: said again, the newest first.
+        earlier: &[
+            EARLIER_1_1_5,
+            EARLIER_1_1_4_AGO,
+            EARLIER_1_1_3,
+            EARLIER_1_1_2,
+            EARLIER_1_1_1,
+            EARLIER_1_1_0,
+        ],
+        mods_list: true,
+    },
     Notes {
         version: "1.1.5",
         // Horizon PE 1.1.4's fix, synced into this fork: a fix alone, no Controls or New part.
         controls: &[],
         new: &[],
-        fixed: &["A server's resource pack, as on CubeCraft, no longer spoils the touch buttons."],
+        fixed: FIXED_1_1_5,
         // This fork's 1.1.4 and the releases before it: said again, the newest first.
         earlier: &[
             EARLIER_1_1_4,
@@ -439,6 +481,10 @@ mod tests {
             due("1.1.5", Some("1.1.4")).map(|n| n.version),
             Some("1.1.5")
         );
+        assert_eq!(
+            due("1.1.6", Some("1.1.5")).map(|n| n.version),
+            Some("1.1.6")
+        );
     }
 
     /// The app's own version has its notes: the card shows on the first start with it.
@@ -540,6 +586,13 @@ mod tests {
         let newest = super::notes("1.1.5").expect("1.1.5's notes");
         let carried: Vec<_> = newest.earlier.iter().map(|e| e.version).collect();
         assert_eq!(carried, ["1.1.4", "1.1.3", "1.1.2", "1.1.1", "1.1.0"]);
+        // 1.1.6 carries 1.1.5, then the same five.
+        let newest = super::notes("1.1.6").expect("1.1.6's notes");
+        let carried: Vec<_> = newest.earlier.iter().map(|e| e.version).collect();
+        assert_eq!(
+            carried,
+            ["1.1.5", "1.1.4", "1.1.3", "1.1.2", "1.1.1", "1.1.0"]
+        );
         // Its 1.1.2 part names the New mods button: the card has it.
         assert!(notes.mods_list);
         let older = super::notes("1.1.2").expect("1.1.2's notes");
@@ -564,7 +617,8 @@ mod tests {
                     assert_eq!(earlier.controls, theirs.controls);
                 }
                 for (ours, own) in [(earlier.new, theirs.new), (earlier.fixed, theirs.fixed)] {
-                    assert!(!ours.is_empty());
+                    // Empty only where the release had no such part (1.1.5's New).
+                    assert!(!ours.is_empty() || own.is_empty());
                     for line in ours {
                         assert!(own.contains(line), "{line}");
                     }
@@ -577,8 +631,8 @@ mod tests {
             }
         }
         assert_eq!(
-            carried, 15,
-            "1.1.1 carries one release, 1.1.2 two, 1.1.3 three, 1.1.4 four, 1.1.5 five"
+            carried, 21,
+            "1.1.1 carries one release, 1.1.2 two, 1.1.3 three, 1.1.4 four, 1.1.5 five, 1.1.6 six"
         );
     }
 

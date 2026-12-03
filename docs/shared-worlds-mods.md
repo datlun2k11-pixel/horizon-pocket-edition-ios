@@ -40,6 +40,9 @@ or open it to change its settings and keys. Their sources, as built, are in the 
 | Vein Miner | 1.0.0 | Sneak and mine one ore: the whole vein comes out | this fork | MIT | [`native-mods/vein_miner`](../native-mods/vein_miner) |
 | Footsteps | 1.0.0 | Heel and toe steps, armour that clinks, plants that rustle, wet feet (after Presence Footsteps) | this fork | MIT | [`native-mods/footsteps`](../native-mods/footsteps) |
 | Lively Hands | 1.0.0 | First-person hands that sway, bob, lean and punch as you move (after Punchy!) | this fork | MIT | [`native-mods/lively_hands`](../native-mods/lively_hands) |
+| Death Coordinates | 1.0.0 | Remembers where you died (each world), tells it in the chat and shows it in a corner with the distance and direction | this fork | MIT | [`native-mods/death_coords`](../native-mods/death_coords) |
+| Durability Notifier | 1.0.0 | A line and a sound when a tool, weapon or armour piece wears down, and again before it breaks | this fork | MIT | [`native-mods/durability_notifier`](../native-mods/durability_notifier) |
+| Day Clock | 1.0.0 | The world's day number and time of day in a corner, with the real time if wanted | this fork | MIT | [`native-mods/day_clock`](../native-mods/day_clock) |
 
 Nine of them differ from their authors' releases here, each marked "Horizon PE" in its source:
 Coordinates HUD, Armor Status and Enchantment Hints ([below](#what-was-changed-in-three-mods)), and
@@ -158,7 +161,7 @@ In a fork, **Actions > ios > Run workflow**, **Use workflow from** `shared-world
 and keep the unsigned .ipa**, and put this in **Native mods to build in**:
 
 ```
-appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoom block_debris sound_physics freecam freelook vein_miner footsteps lively_hands
+appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoom block_debris sound_physics freecam freelook vein_miner footsteps lively_hands death_coords durability_notifier day_clock
 ```
 
 A mod id that is a folder of `native-mods/` is built from that folder (these fifteen, as changed

@@ -1,7 +1,8 @@
 # The native mods in this folder
 
 `wrench` is Starling's own example. `sound_physics`, `block_debris`, `freecam`, `freelook`,
-`vein_miner`, `footsteps` and `lively_hands` are this fork's own (below).
+`vein_miner`, `footsteps`, `lively_hands`, `death_coords`, `durability_notifier` and `day_clock`
+are this fork's own (below).
 The other fifteen are the mods Horizon PE: Shared Worlds + Mods
 is built with (`docs/shared-worlds-mods.md`): each folder is its author's bundle for Minecraft 26.3
 as published in Horizon's mod registry (https://horizon-rust.github.io/horizon-mods), unpacked.
@@ -38,6 +39,9 @@ edition is built from exactly these sources.
 | `vein_miner` | Vein Miner 1.0.0 | Sneak and break an ore: the touching blocks of it (deepslate too) are broken as the player breaks them, through the game's own player break (tool wear, drops, experience), when the held tool is right for them; a block limit, always-on, any-block veins and tool protection can be set | MIT |
 | `footsteps` | Footsteps 1.0.0 | Layers over the player's own steps, in the spirit of Presence Footsteps: a heel and a toe, armour that clinks by its material, plants that rustle, wading and wet feet, a thud on landing | MIT |
 | `lively_hands` | Lively Hands 1.0.0 | The first-person hands sway and bob with the steps, lean in when sprinting, sink when sneaking, float on a jump, dip on landing, trail a quick turn, punch with each swing and breathe when still (spring physics on the hands' view space, `HandSway::to_world`). In the spirit of Punchy! and living-hands | MIT |
+| `death_coords` | Death Coordinates 1.0.0 | On dying, where it happened is kept for that world, told in the chat and shown in a corner (any of four) with the distance and compass direction, hidden again once the player is back there; in the spirit of Death Coordinates and Death Finder | MIT |
+| `durability_notifier` | Durability Notifier 1.0.0 | The held tools and the armour are watched: wearing down past a share (5 to 25%) and again when about to break, a line in the action bar and a sound say so; in the spirit of Durability Notifier and Durability Ping | MIT |
+| `day_clock` | Day Clock 1.0.0 | The world's day number and time of day (as a clock reads it; only the day outside the Overworld) in a corner, 24- or 12-hour, with the real time if wanted; in the spirit of Day Counter and Better Clock | MIT |
 
 Each has a page in **Options > Mods** (on/off and its settings) and can be turned off there. The
 keys of Freecam and Freelook are listed on their pages and can be bound to a touch button.
