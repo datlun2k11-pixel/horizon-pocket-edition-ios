@@ -42,7 +42,7 @@
   "block_debris": {
    "route": "full",
    "sha256": "native-mods",
-   "version": "1.0.0"
+   "version": "1.0.1"
   },
   "bridgingmod_pe": {
    "channel": "hnmod",
@@ -159,7 +159,7 @@
   "horizon_physics": {
    "route": "full",
    "sha256": "native-mods",
-   "version": "0.20.9"
+   "version": "0.20.10"
   },
   "inventory_profiles": {
    "route": "fast",
@@ -221,7 +221,7 @@
   "physics": {
    "route": "full",
    "sha256": "native-mods",
-   "version": "1.1.0"
+   "version": "1.1.1"
   },
   "rarity_borders": {
    "route": "fast",
@@ -281,7 +281,7 @@
   "treefall": {
    "route": "fast",
    "sha256": "native-mods",
-   "version": "0.3.0"
+   "version": "0.3.1"
   },
   "vein_miner": {
    "route": "full",

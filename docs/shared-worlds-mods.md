@@ -25,7 +25,7 @@ or open it to change its settings and keys. Their sources, as built, are in the 
 | Armor Status | 1.0.0 | Armour and held items with their durability | CayMac | MIT | [CayMac97/armor-status](https://github.com/CayMac97/armor-status) |
 | Status Effect HUD | 1.0.0 | Your effects and their time left | CayMac | MIT | [CayMac97/status-effect-hud](https://github.com/CayMac97/status-effect-hud) |
 | Coordinates HUD | 2.0.0 | Your position and facing | Horizon | MIT | [horizon-rust/horizon-mods](https://github.com/horizon-rust/horizon-mods/tree/main/native/coords-hud) |
-| TreeFall | 0.3.0 | Cut one log and the tree falls | d3grando | MIT | [d3grando/treefall](https://github.com/d3grando/treefall) |
+| TreeFall | 0.3.1 | Cut one log and the tree falls | d3grando | MIT | [d3grando/treefall](https://github.com/d3grando/treefall) |
 | RightClickHarvest | 0.1.1 | Tap a ripe crop: picked and sown again | Domanffe | MIT | [Domanffe/rightharvest](https://github.com/Domanffe/rightharvest) |
 | ShulkerPeek | 0.1.0 | A shulker box's contents in its tooltip | vstxx | MIT | [vstxx/shulkerpeek](https://github.com/vstxx/shulkerpeek) |
 | Enchantment Hints | 0.1.0 | What each enchantment does, under its name | d3grando | MIT | [d3grando/enchantmenthints](https://github.com/d3grando/enchantmenthints) |
@@ -34,7 +34,7 @@ or open it to change its settings and keys. Their sources, as built, are in the 
 | ContinuityHorizon | 0.1.7 | Connected textures | tariksabanuz | MIT | [tariksabanuz/ContinuityHorizon](https://github.com/tariksabanuz/ContinuityHorizon) |
 | Better Dynamic Lights | 1.0.3 | Held and dropped light sources light the world | DeportedToHell | MIT | [DeportedToHell/MCRE-Mods](https://github.com/DeportedToHell/MCRE-Mods) |
 | Sound Physics | 1.1.0 | Sounds muffled by the blocks in their way, caves that ring, far cliffs and ravines that echo back, dull sound under water (after Sound Physics Remastered) | this fork | MIT | [`native-mods/sound_physics`](../native-mods/sound_physics) |
-| Block Debris | 1.0.0 | A broken block bursts into small pieces that tumble, bounce and settle | this fork | MIT | [`native-mods/block_debris`](../native-mods/block_debris) |
+| Block Debris | 1.0.1 | A broken block bursts into small pieces that tumble, bounce and settle | this fork | MIT | [`native-mods/block_debris`](../native-mods/block_debris) |
 | Freecam | 1.0.0 | Fly the camera away from the player (U, or a touch button) | this fork | MIT | [`native-mods/freecam`](../native-mods/freecam) |
 | Freelook | 1.0.0 | Hold Left Alt to look around while walking on | this fork | MIT | [`native-mods/freelook`](../native-mods/freelook) |
 | Vein Miner | 1.0.0 | Sneak and mine one ore: the whole vein comes out | this fork | MIT | [`native-mods/vein_miner`](../native-mods/vein_miner) |

@@ -36,7 +36,7 @@ use std::time::Instant;
 
 pub(super) const ID: &str = "physics";
 const NAME: &str = "Physics";
-const VERSION: &str = "1.1.0";
+const VERSION: &str = "1.1.1";
 
 // ---- tuning -----------------------------------------------------------------------
 
@@ -147,11 +147,28 @@ fn store(game: &Game<'_>, s: Settings) {
     }
 }
 
+/// The parts of the mod's work that Horizon Physics may do too.
+#[derive(Clone, Copy)]
+enum Part {
+    Pieces,
+    Collapse,
+    Items,
+}
+
 /// Horizon PE (1.1.0): whether the mod does its work: on in Options > Mods (1.0.0 read only its
-/// own switch), and no Horizon Physics at work in the build, which does all of it itself (with
-/// both, a block broke into pieces twice and a collapse came down twice).
-fn active(game: &Game<'_>) -> bool {
-    game.native_on(ID) && !horizon_client::mod_presence::horizon_physics()
+/// own switch), and Horizon Physics not doing that part in the build (with both, a block broke
+/// into pieces twice and a collapse came down twice). 1.1.1: it steps aside only for the part
+/// Horizon Physics does this frame (1.1.0 stood aside whenever Horizon Physics was on at all,
+/// so with its Blocks or Collapse switched off, nobody broke blocks into pieces or brought
+/// anything down).
+fn active(game: &Game<'_>, part: Part) -> bool {
+    use horizon_client::mod_presence as hp;
+    game.native_on(ID)
+        && !match part {
+            Part::Pieces => hp::horizon_physics_blocks(),
+            Part::Collapse => hp::horizon_physics_collapse(),
+            Part::Items => hp::horizon_physics_items(),
+        }
 }
 
 fn vietnamese() -> bool {
@@ -287,7 +304,7 @@ fn range(seed: &mut u64, lo: f32, hi: f32) -> f32 {
 /// `destroy_particles`: the block at `pos` broke, so its pieces start flying.
 pub(super) fn spawn(game: &Game<'_>, pos: [i32; 3], state: BlockStateId) {
     let s = settings(game);
-    if !s.enabled || !s.fracture || !active(game) {
+    if !s.enabled || !s.fracture || !active(game, Part::Pieces) {
         return;
     }
     let facts = game.res.facts();
@@ -611,7 +628,7 @@ thread_local! {
 /// In the player's own world (and a LAN or shared world they host), not on someone's server.
 pub(super) fn collapse(game: &mut Game<'_>, pos: [i32; 3]) {
     let s = settings(game);
-    if !s.enabled || !s.collapse || !active(game) || game.remote.is_some() || COLLAPSING.get() {
+    if !s.enabled || !s.collapse || !active(game, Part::Collapse) || game.remote.is_some() || COLLAPSING.get() {
         return;
     }
     if !game.world.is_air(game.world.block(pos[0], pos[1], pos[2])) {
@@ -686,7 +703,7 @@ pub(super) fn collapse(game: &mut Game<'_>, pos: [i32; 3]) {
 /// game's own item physics carry it.
 pub(super) fn item(game: &mut Game<'_>, entity: u32, _block_pos: [i32; 3], item_pos: [f64; 3]) {
     let s = settings(game);
-    if !s.enabled || !s.items || !active(game) {
+    if !s.enabled || !s.items || !active(game, Part::Items) {
         return;
     }
     // Find the item entity in `dropped` by its id.

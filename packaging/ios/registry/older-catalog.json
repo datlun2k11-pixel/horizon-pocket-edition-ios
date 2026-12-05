@@ -240,14 +240,14 @@
    ],
    "versions": [
     {
-     "version": "1.0.0",
+     "version": "1.0.1",
      "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
      "game": "26.3",
      "file": {
-      "name": "block_debris-1.0.0.hnmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/block_debris-1.0.0.hnmod",
-      "size": 8448,
-      "sha256": "104f644cbc37e520845b4615f691794fcf63805c1220d7b42ee9a0e81ea8893d"
+      "name": "block_debris-1.0.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/block_debris-1.0.1.hnmod",
+      "size": 8554,
+      "sha256": "551395d5ee90c9a9d29ad346cad97b0c5b93114abd1b6bc3788fdcde5f64714b"
      }
     }
    ],
@@ -967,14 +967,14 @@
    ],
    "versions": [
     {
-     "version": "0.20.9",
+     "version": "0.20.10",
      "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/d9c83d7096b7ea5b83678da2efdfd6161f74997e",
      "game": "26.3",
      "file": {
-      "name": "horizon_physics-0.20.9.hnmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/horizon_physics-0.20.9.hnmod",
-      "size": 151818,
-      "sha256": "58dde3deac540446eebfbc5884fdd3e56fa46a3ee596529fc14b83559b633fe8"
+      "name": "horizon_physics-0.20.10.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/horizon_physics-0.20.10.hnmod",
+      "size": 151938,
+      "sha256": "f0ce981e930f96891e08ce636e8d37d4d6c4c53451da9112bfd40bde2d13eaa3"
      }
     }
    ],
@@ -1346,14 +1346,14 @@
    ],
    "versions": [
     {
-     "version": "1.1.0",
+     "version": "1.1.1",
      "api": "native-1/95e01bd23b7b6390cfb97f0662d1dedc16dc7fd1/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
-      "name": "physics-1.1.0.hnmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/physics-1.1.0.hnmod",
-      "size": 12390,
-      "sha256": "bb80de64ff4adeabb0184367c203e0fb23eadb1adaf3b368d48586e8af40d8e9"
+      "name": "physics-1.1.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/physics-1.1.1.hnmod",
+      "size": 12594,
+      "sha256": "80d3ee5fa974b0d16516293d3862b080084e6f8978546446c4e024c81eefbd3f"
      }
     }
    ],
@@ -1721,14 +1721,14 @@
    ],
    "versions": [
     {
-     "version": "0.3.0",
+     "version": "0.3.1",
      "api": "native-1/142388e1c136e622652ec7505af15d8ad195e041/0d6b103c70633d8fd9443d8d0acd3aadaacedb06",
      "game": "26.3",
      "file": {
-      "name": "treefall-0.3.0.hnmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/treefall-0.3.0.hnmod",
-      "size": 31390,
-      "sha256": "0439cad71be4d38cca3c8e506030bd2ff2d8c99ef792e1828b007691d4a56ce2"
+      "name": "treefall-0.3.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/treefall-0.3.1.hnmod",
+      "size": 33975,
+      "sha256": "6641b9a38a1469c7a4f41e8793ef4759a7be3bfdc2578e7d219980548ceae54b"
      }
     }
    ],

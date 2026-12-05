@@ -15,6 +15,11 @@ fn horizon_physics_world(game: &crate::game::Game<'_>, camera: glam::DVec3, out:
     horizon_client::mod_presence::set_horizon_physics(on);
     // Horizon PE: and TreeFall leaves it the trees while it collapses things.
     horizon_client::mod_presence::set_horizon_physics_collapse(on && hp::settings().collapse);
+    // Horizon PE (0.20.10): and each part on its own, so they step aside only for what this mod
+    // does (its Crumbling blocks, Item physics, and how big a collapse it takes).
+    horizon_client::mod_presence::set_horizon_physics_blocks(on && hp::settings().blocks);
+    horizon_client::mod_presence::set_horizon_physics_items(on && hp::settings().items);
+    horizon_client::mod_presence::set_horizon_physics_collapse_limit(hp::settings().collapse_limit.max(1));
     if !on {
         hp::clear();
         particles::set_particle_catch(0);

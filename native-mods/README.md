@@ -36,8 +36,8 @@ edition is built from exactly these sources.
 | Folder | Mod, version | What it does | Licence |
 | --- | --- | --- | --- |
 | `sound_physics` | Sound Physics 1.1.0 | Real occlusion, low-pass and reverb on the game's sounds, measured against the world each frame: sounds behind blocks are quieter and muffled by what they are made of (wool absorbs, stone stops, glass barely does), caves and stone rooms ring, under water everything is dull. A distant echo: rays all around find far walls, cliffs and hillsides, which become a panned multi-tap delay (the time sound takes there and back), fed back between facing walls. It mixes through a copy of the mixer (`audio::mix_with`) with the effects added while it is on. Inspired by Sound Physics Remastered (henkelmax, sonicether); written anew, no code shared | MIT |
-| `block_debris` | Block Debris 1.0.0 | A broken block bursts into small solid pieces of itself (its own model, lit where each is) that fly, tumble, fall, bounce off the ground and settle before they fade; drawn only, nothing in the world changes | MIT |
-| `physics` | Physics 1.1.0 | A port of the Physics Mod's destructible, dynamic world: broken blocks shatter into falling pieces that pile up, water lifts and pushes them with buoyancy and currents, dropped items roll and bounce on landing, and structures collapse when their support is removed (1.1.0: what a broken block held up and that no longer reaches natural ground is taken out of the world as if broken, in bursts of pieces; 1.0.0 drew pieces over sand and dirt and left the blocks). It respects its switch in Options > Mods, and steps aside while Horizon Physics is at work (`horizon_client::mod_presence`) | MIT |
+| `block_debris` | Block Debris 1.0.1 | A broken block bursts into small solid pieces of itself (its own model, lit where each is) that fly, tumble, fall, bounce off the ground and settle before they fade; drawn only, nothing in the world changes (1.0.1: it steps aside only while Horizon Physics' Crumbling blocks are on) | MIT |
+| `physics` | Physics 1.1.1 | A port of the Physics Mod's destructible, dynamic world: broken blocks shatter into falling pieces that pile up, water lifts and pushes them with buoyancy and currents, dropped items roll and bounce on landing, and structures collapse when their support is removed (1.1.0: what a broken block held up and that no longer reaches natural ground is taken out of the world as if broken, in bursts of pieces; 1.0.0 drew pieces over sand and dirt and left the blocks). It respects its switch in Options > Mods, and steps aside for each part Horizon Physics does itself (1.1.1: pieces, collapses and items each on their own, `horizon_client::mod_presence`; 1.1.0 stood aside for all of it whenever Horizon Physics was on) | MIT |
 
 | `freecam` | Freecam 1.0.0 | The camera leaves the player and flies on its own (`camera_view`, `turn_player`, the movement keys taken for it); the Freecam key (U) or a touch button bound to it, wheel for speed, Ctrl to fly faster. After umbx-dot's horizon-freecam (MIT); written anew | MIT |
 | `freelook` | Freelook 1.0.0 | Hold Left Alt (or toggle) to look around the player while they keep their direction; the view eases back when let go | MIT |
@@ -71,6 +71,13 @@ marked "Horizon PE" in its source, so a build takes them from these folders:
   Cape Max Swing or further than it is long) and Cloth Settings tune its stiffness, damping, wind
   push, swing and weight; pieces in water float or sink by how much of them is under the surface,
   with drag that grows with speed (Liquid Settings: Water Buoyancy, Water Thickness).
+- Horizon Physics 0.20.10: it tells each part of its work on its own (`mod_presence`: crumbling
+  blocks, item physics, collapse and its Collapse Limit), so the edition's mods step aside only for
+  what it really does (0.20.9's one "at work" made Physics and Block Debris stand aside even with
+  its Crumbling blocks or Item physics off, and then nobody did it).
+- TreeFall 0.3.1: it leaves a tree to Horizon Physics' collapse only when that collapse is on and
+  the tree is within its Collapse Limit; a bigger tree (which the collapse would leave standing)
+  TreeFall fells itself (0.3.0 left every tree to it while its Collapse was on).
 - Toggle Sprint 1.0.1: sprinting is not toggled on to start with (kept under a new key,
   `sprint_toggle_on`, so 1.0.0's saved `true` is not read back), and it lets go only of the sneak
   and sprint keys it held itself (1.0.0 took them out of the game's keys every frame, undoing the

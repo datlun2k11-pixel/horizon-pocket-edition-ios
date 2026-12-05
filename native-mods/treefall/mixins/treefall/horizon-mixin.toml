@@ -1,6 +1,6 @@
 [mod]
 id = "treefall"
-version = "0.3.0"
+version = "0.3.1"
 # Above Veinminer (100): same-site HEAD hooks run by priority, highest first, and
 # the first Break skips the rest, so a felled tree is never also vein-mined.
 priority = 200
