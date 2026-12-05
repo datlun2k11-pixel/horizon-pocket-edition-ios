@@ -1362,10 +1362,21 @@ impl Game<'_> {
             return;
         }
         if name == "mouse.scroll.up" || name == "mouse.scroll.down" {
+            // Horizon PE: one wheel notch, through what the mouse wheel goes through
+            // (game.rs's scroll and `hotbar_step`): a mod made for the old hooks
+            // (`native_wheel`), then a mod's `MouseScrolling` (LiteMiner turns its shape
+            // there), may take it before the hotbar does. Up is the wheel's +1, the slot
+            // before; down its -1, the slot after (both used to go to the slot before).
             if down {
-                let delta = if name == "mouse.scroll.up" { 8.0 } else { 1.0 };
+                let wheel: i32 = if name == "mouse.scroll.up" { 1 } else { -1 };
+                if self.hotbar_takes_wheel()
+                    && (self.native_wheel_event(wheel as f32)
+                        || self.hotbar_scroll_canceled([0.0, f64::from(wheel)], [0, wheel]))
+                {
+                    return;
+                }
                 let next = horizon_client::mouse::ScrollWheelHandler::next_selection(
-                    delta,
+                    f64::from(wheel),
                     self.selected as i32,
                     9,
                 );

@@ -2,7 +2,9 @@
 
 `wrench` is Starling's own example. `sound_physics`, `block_debris`, `freecam`, `freelook`,
 `vein_miner`, `footsteps`, `lively_hands`, `death_coords`, `durability_notifier` and `day_clock`
-are this fork's own (below).
+are this fork's own (below). `liteminer` is bartekchomik26-dotcom's LiteMiner 1.0.0 for Horizon
+(https://github.com/bartekchomik26-dotcom/Liteminer-rust, a port of iamkaf's Liteminer), ported to
+this fork (below).
 The other fifteen are the mods Horizon PE: Shared Worlds + Mods
 is built with (`docs/shared-worlds-mods.md`): each folder is its author's bundle for Minecraft 26.3
 as published in Horizon's mod registry (https://horizon-rust.github.io/horizon-mods), unpacked.
@@ -69,6 +71,7 @@ change is marked "Horizon PE" in the source it is in.
 | TreeFall | Largest tree starts at 2048 logs (the mod's own: 256) |
 | Status Effect HUD | It starts bottom left (the mod's own: top right) |
 | Jade | The overlay starts at the left of the screen, in its upper part (Jade's own: the centre, the top). On the 0.9.0 engine: it reads the block looked at, block entities and unopened loot through helpers of its own (the engine's were renamed or reshaped), `/jade` is not hooked on a server's console (the engine and a phone have none), its rule is read at `server_started`, and a mod machine's energy and fluid tank lines are left out (a cauldron's content is still shown) |
+| LiteMiner | Ported to this fork from bartekchomik26-dotcom's LiteMiner 1.0.0 for Horizon: the key is K (its own: `` ` ``, grave) and toggles by default (its own: held), so a touch button bound to K turns it on and off; Scroll Up / Scroll Down (the touch buttons, as the mouse wheel) turn the shape while it is on; the selection's outline is drawn with the fork's custom world geometry (`native_submit_custom_geometry`; the fork has no world primitives hook); a tool used on a block is Starling's old hook (`native_use_item_on_old`); and a vein's drops and experience come together through the level's drop path (`GameLevel::block_drop_item`, `drop_resources_now`) as well as `pop_resource` / `spawn_orbs`. Its LICENSE and NOTICE.md are kept beside its sources |
 
 Jade is licensed CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/): it is
 shared here, changed as said above, under that same licence, and not for commercial use. The MIT
