@@ -55,6 +55,8 @@ this edition, with LiteMiner; Install one, then Build, and the build service com
 | Block Counter | 1.0.0 | The blocks you broke, this session and in all, in a corner | this fork | MIT | [`native-mods/block_counter`](../native-mods/block_counter) |
 | Low Health Alert | 1.0.0 | Red pulsing edges, a line and a heartbeat when your health runs low | this fork | MIT | [`native-mods/low_health_alert`](../native-mods/low_health_alert) |
 | FPS & CPS HUD | 1.0.0 | Frames a second coloured by how smooth, the 1% low and clicks a second | this fork | MIT | [`native-mods/fps_hud`](../native-mods/fps_hud) |
+| Accurate Block Placement Reborn | 1.0.0 | Hold Use with a block: every new spot you look at gets its block at once, none pile up while you look still (after Accurate Block Placement: Reborn) | this fork | MIT | [`native-mods/accurate_block_placement`](../native-mods/accurate_block_placement) |
+| Bridging Mod | 1.0.0 | Bedrock-style bridging: look past a block's edge and Use places against its side, with a preview outline (after squeeglii's Bridging Mod) | this fork | MIT | [`native-mods/bridgingmod_pe`](../native-mods/bridgingmod_pe) |
 
 Nine of them differ from their authors' releases here, each marked "Horizon PE" in its source:
 Coordinates HUD, Armor Status and Enchantment Hints ([below](#what-was-changed-in-three-mods)), and
