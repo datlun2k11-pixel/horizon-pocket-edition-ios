@@ -263,7 +263,10 @@ mod tests {
         assert_eq!(edition_named(Some("")), Edition::SharedWorldsMods);
         assert_eq!(edition_named(Some("shared-worlds")), Edition::SharedWorlds);
         assert_eq!(edition_named(Some("standard")), Edition::Standard);
-        assert_eq!(edition_named(Some("shared-worlds-mods")), Edition::SharedWorldsMods);
+        assert_eq!(
+            edition_named(Some("shared-worlds-mods")),
+            Edition::SharedWorldsMods
+        );
     }
 
     /// The three editions' tags never read as one another's.

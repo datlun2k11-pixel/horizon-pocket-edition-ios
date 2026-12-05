@@ -143,7 +143,14 @@ fn older_in(text: &str) -> std::collections::BTreeMap<String, Older> {
                 let full = m["route"].as_str() == Some("full");
                 let hnmod = m["channel"].as_str() == Some(HNMOD_CHANNEL);
                 let version = version.to_owned();
-                (id.clone(), Older { version, full, hnmod })
+                (
+                    id.clone(),
+                    Older {
+                        version,
+                        full,
+                        hnmod,
+                    },
+                )
             })
         })
         .collect()
@@ -1044,7 +1051,9 @@ mod tests {
             let tagged = p.tags.iter().any(|t| t == HNMOD_CHANNEL);
             assert_eq!(tagged, channel.contains(p.id.as_str()), "{}", p.id);
             if tagged {
-                let file = root.join("packaging/ios/older-bundles").join(&p.versions[0].file.name);
+                let file = root
+                    .join("packaging/ios/older-bundles")
+                    .join(&p.versions[0].file.name);
                 assert!(file.is_file(), "{}", file.display());
             }
         }
