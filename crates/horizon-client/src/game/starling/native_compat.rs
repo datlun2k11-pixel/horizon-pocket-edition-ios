@@ -501,10 +501,9 @@ fn old_button(j: usize, label: String) -> NativeSetting {
         Some((name, value)) => (name.to_owned(), value.to_owned()),
         None => (label, String::new()),
     };
-    let value = match value.as_str() {
-        "ON" => NativeSettingValue::Toggle(true),
-        "OFF" => NativeSettingValue::Toggle(false),
-        _ => NativeSettingValue::Choice {
+    let value = match switch_value(&value) {
+        Some(on) => NativeSettingValue::Toggle(on),
+        None => NativeSettingValue::Choice {
             options: vec![value],
             index: 0,
         },
@@ -514,6 +513,28 @@ fn old_button(j: usize, label: String) -> NativeSetting {
         label: name,
         tooltip: None,
         value,
+    }
+}
+
+/// Horizon PE: whether an old mod's button value says a switch, and which way. `ON`/`OFF`, and the
+/// same in the game's language (Jade's buttons say `options.on`/`options.off`, which is `BẬT`/`TẮT`
+/// in Vietnamese) or in a mod's own (Vietnamese `Bật`/`Tắt`, Russian `Вкл`/`Выкл`), in any case.
+/// Before, only `ON`/`OFF` made a switch: anything else was a choice of one value.
+fn switch_value(value: &str) -> Option<bool> {
+    const ON: [&str; 4] = ["on", "bật", "вкл", "вкл."];
+    const OFF: [&str; 4] = ["off", "tắt", "выкл", "выкл."];
+    let value = value.trim().to_lowercase();
+    if value.is_empty() {
+        return None;
+    }
+    let on = horizon_client::lang::get_or("options.on", "ON").to_lowercase();
+    let off = horizon_client::lang::get_or("options.off", "OFF").to_lowercase();
+    if ON.contains(&value.as_str()) || value == on.trim() {
+        Some(true)
+    } else if OFF.contains(&value.as_str()) || value == off.trim() {
+        Some(false)
+    } else {
+        None
     }
 }
 
