@@ -6339,7 +6339,6 @@ pub mod engine {
             // picture's clock, each explosion's hit on the picture's frame; the blast's sequence (the drive cut before it, the
             // wall, stunned to the tear, the tear as the second release); over it hell (a voice, a furnace) and heaven (a choir,
             // the rift's thunder); what burns, roars, sings or rolls from CC0 recordings (NOTICE).
-            #![allow(dead_code)] // (some of the CV_* the pass mirrors are read only by the tests)
             use super::{
                 Act, Blocks, Col, Plan, Rng, TIDY_BORDER, Target, falloff, mh, pk_load_rows,
                 sound_from, tidy, vnoise,
