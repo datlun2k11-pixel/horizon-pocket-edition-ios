@@ -287,7 +287,7 @@ impl Game<'_> {
         Some((
             [p.position.x, p.position.y, p.position.z],
             [self.yaw, self.pitch],
-            p.health.health,
+            p.health.health(),
             p.health.food.food.max(0) as u32,
             self.dim.id().to_owned(),
             p.flying,
@@ -353,6 +353,7 @@ impl Game<'_> {
                         ticks,
                     ))
                 }
+                _ => None,
             })
             .collect()
     }
@@ -640,15 +641,16 @@ impl Game<'_> {
         keys: Keys,
         sprint_window: i32,
     ) -> horizon_client::Result<()> {
-        let held = ORBITAL_SUPPORT.with_borrow_mut(|s| {
+        let res: horizon_client::Result<bool> = ORBITAL_SUPPORT.with_borrow_mut(|s| {
             let carry = s.carry.take();
             let delta =
                 carry.map(|([x, y, z], _)| Vec3::new(f64::from(x), f64::from(y), f64::from(z)));
             let held = motion.carry_step(keys, delta, &mut s.carry_state)?;
             s.carry_refused = carry.is_some() && !held;
             s.carry_turn = carry.filter(|_| held).map_or(0.0, |(_, turn)| turn);
-            Ok::<bool, horizon_client::Error>(held)
-        })?;
+            Ok(held)
+        });
+        let held = res?;
         if !held {
             motion.controlled_simulation_tick_with_sprint_window(keys, sprint_window)?;
         }

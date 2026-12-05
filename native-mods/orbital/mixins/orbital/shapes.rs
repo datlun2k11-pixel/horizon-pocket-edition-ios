@@ -39,7 +39,8 @@ fn find_shared_edges(scale: f32, sectors: &[([f32; 2], f32, f32, f32, f32)]) -> 
     let mut out = vec![[false; 4]; sectors.len()];
     for i in 0..sectors.len() {
         let (ci, r0i, r1i, a0i, a1i) = sectors[i];
-        if !(r1i > r0i && a1i > a0i) {
+        if r1i.is_nan() || r0i.is_nan() || a1i.is_nan() || a0i.is_nan() || r1i <= r0i || a1i <= a0i
+        {
             continue;
         }
         let ang_tol = (0.75 / (r1i.max(1.0) * s)).min(0.05);
@@ -48,7 +49,13 @@ fn find_shared_edges(scale: f32, sectors: &[([f32; 2], f32, f32, f32, f32)]) -> 
             if (ci[0] - cj[0]).abs() > pos_tol || (ci[1] - cj[1]).abs() > pos_tol {
                 continue;
             }
-            if !(r1j > r0j && a1j > a0j) {
+            if r1j.is_nan()
+                || r0j.is_nan()
+                || a1j.is_nan()
+                || a0j.is_nan()
+                || r1j <= r0j
+                || a1j <= a0j
+            {
                 continue;
             }
             let same_radii = (r0i - r0j).abs() <= pos_tol && (r1i - r1j).abs() <= pos_tol;

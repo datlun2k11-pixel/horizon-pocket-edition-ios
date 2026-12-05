@@ -233,7 +233,7 @@ impl<'a> Pen<'a> {
     }
     /// The GUI's quad-based helpers (clipping) read the vertices six at a time: keep a shape's to a multiple of six.
     fn finish(&mut self) {
-        while self.batch.vertices.len() % 6 != 0 {
+        while !self.batch.vertices.len().is_multiple_of(6) {
             let last = *self.batch.vertices.last().expect("a vertex was pushed");
             self.batch.vertices.push(last);
         }
@@ -276,14 +276,15 @@ impl<'a> Pen<'a> {
             && end.is_finite()
             && c[0].is_finite()
             && c[1].is_finite())
-            || !(ro < 1.0e6)
+            || ro.is_nan()
+            || ro >= 1.0e6
             || ci[3] <= 0.0 && co[3] <= 0.0
         {
             return;
         }
         let whole = end - start >= TAU - 1.0e-5;
         let sweep = if whole { TAU } else { end - start };
-        if !(sweep > 0.0) {
+        if sweep.is_nan() || sweep <= 0.0 {
             return;
         }
         // (bearings far from 0 lose their fractions: start from the same bearing within one turn)
@@ -388,7 +389,8 @@ impl<'a> Pen<'a> {
         if !(ro > ri && start.is_finite() && end.is_finite() && ro < 1.0e6) {
             return;
         }
-        if !(end - start > 0.0) {
+        let span = end - start;
+        if span.is_nan() || span <= 0.0 {
             return;
         }
         let sweep = (end - start).min(TAU);
@@ -415,7 +417,7 @@ impl<'a> Pen<'a> {
             }
             return;
         }
-        if !(end > start) {
+        if end.is_nan() || start.is_nan() || end <= start {
             return;
         }
         let mut path = Vec::new();
@@ -441,7 +443,7 @@ impl<'a> Pen<'a> {
         } else {
             0.0
         };
-        if !(half > 0.0) || !(line.color[3] > 0.0) {
+        if half.is_nan() || half <= 0.0 || line.color[3].is_nan() || line.color[3] <= 0.0 {
             return;
         }
         let mut pts: Vec<V2> = Vec::with_capacity(points.len());
@@ -500,7 +502,7 @@ impl<'a> Pen<'a> {
                 // Counted, not stepped: however the lengths round, the dashes end.
                 for i in 0..=(MAX_DASHES as usize) {
                     let at = i as f32 * period;
-                    if !(at < total) || self.full() {
+                    if at.is_nan() || total.is_nan() || at >= total || self.full() {
                         break;
                     }
                     let piece = cursor.take(at, (at + core).min(total));
@@ -968,10 +970,13 @@ mod tests {
         px
     }
     fn batch(w: u32, h: u32, scale: u32) -> HudBatch {
-        crate::hud::GUI_SCALE.store(scale, std::sync::atomic::Ordering::Relaxed);
-        let b = HudBatch::new([w, h]);
-        crate::hud::GUI_SCALE.store(0, std::sync::atomic::Ordering::Relaxed);
-        b
+        HudBatch::new(
+            [w, h],
+            crate::hud::GuiScale {
+                requested: scale,
+                unicode: false,
+            },
+        )
     }
     const WHITE: Rgba = [1.0; 4];
 
@@ -1202,7 +1207,11 @@ mod tests {
                     [200.0, 200.0],
                     mul(
                         dir(i as f32 * TAU / 10.0),
-                        if i % 2 == 0 { 100.0 } else { 40.0 },
+                        if (i as u32).is_multiple_of(2) {
+                            100.0
+                        } else {
+                            40.0
+                        },
                     ),
                 )
             })
@@ -1257,7 +1266,7 @@ mod tests {
                     [false; 4],
                 )
             });
-            if i % 3 == 0 {
+            if (i as u32).is_multiple_of(3) {
                 pen(&mut |p| p.sector_outline([320.0, 180.0], 50.0, 92.0, a, a + 0.25, &dashed));
             }
         }
@@ -1395,7 +1404,16 @@ mod tests {
             mark.vertices.clear();
         }
         let zig: Vec<V2> = (0..4096)
-            .map(|i| [i as f32 * 0.1, if i % 2 == 0 { 0.0 } else { 300.0 }])
+            .map(|i| {
+                [
+                    i as f32 * 0.1,
+                    if (i as u32).is_multiple_of(2) {
+                        0.0
+                    } else {
+                        300.0
+                    },
+                ]
+            })
             .collect();
         let fat = Line {
             width: 1.0e30,

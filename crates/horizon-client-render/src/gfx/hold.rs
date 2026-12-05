@@ -41,6 +41,7 @@ impl Gate {
         self.since.is_some()
     }
 
+    #[cfg(test)]
     pub fn bytes(&self) -> u64 {
         self.bytes
     }
