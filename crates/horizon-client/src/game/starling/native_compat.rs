@@ -474,24 +474,70 @@ impl Game<'_> {
     }
     /// The page of the mod in row `i` opened: when it is an old mod's, its buttons asked again.
     /// Whether it was one.
+    ///
+    /// Horizon PE: an old mod is known by its id too (`native_mods`), not only by buttons it
+    /// already had: a mod that had none when the game started (or other ones) got its buttons
+    /// never, and its page stayed empty or stale.
     pub(in crate::game) fn old_native_settings_refresh(&mut self, i: usize) -> bool {
         let Some(row) = self.settings.mods.installed.get(i) else {
             return false;
         };
-        let old = row.native.as_ref().is_some_and(|page| {
+        let had_buttons = row.native.as_ref().is_some_and(|page| {
             page.settings
                 .iter()
                 .any(|setting| setting.key.starts_with(OLD_BUTTON))
         });
-        if !old {
+        let id = row.id.clone();
+        if !had_buttons && !self.old_native_ids().contains(&id) {
             return false;
         }
-        let id = row.id.clone();
         let settings = self.old_native_settings(&id);
-        if let Some(page) = self.settings.mods.installed[i].native.as_mut() {
+        if let Some(page) = self
+            .settings
+            .mods
+            .installed
+            .get_mut(i)
+            .and_then(|row| row.native.as_mut())
+        {
             page.settings = settings;
         }
         true
+    }
+    /// Horizon PE: the ids of the mods made for the old hooks (`native_mods`).
+    fn old_native_ids(&mut self) -> Vec<String> {
+        let mut mods = Vec::new();
+        self.native_mods(&mut mods);
+        mods.into_iter().map(|m| m.id).collect()
+    }
+    /// Horizon PE: every old mod's buttons asked again, as the Mods page opens. They were asked
+    /// only as the game started, so the page showed a Settings button only for a mod that had
+    /// buttons then, with the labels of then.
+    pub(in crate::game) fn refresh_old_native_pages(&mut self) {
+        let old = self.old_native_ids();
+        if old.is_empty() {
+            return;
+        }
+        let rows: Vec<(usize, String)> = self
+            .settings
+            .mods
+            .installed
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.native.is_some() && old.contains(&row.id))
+            .map(|(i, row)| (i, row.id.clone()))
+            .collect();
+        for (i, id) in rows {
+            let settings = self.old_native_settings(&id);
+            if let Some(page) = self
+                .settings
+                .mods
+                .installed
+                .get_mut(i)
+                .and_then(|row| row.native.as_mut())
+            {
+                page.settings = settings;
+            }
+        }
     }
 }
 
