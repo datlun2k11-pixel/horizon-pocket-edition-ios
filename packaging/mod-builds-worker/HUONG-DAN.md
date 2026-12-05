@@ -29,10 +29,16 @@ cần tài khoản GitHub và Cloudflare của chính bạn.
 3. Ở ô **GITHUB_TOKEN**, dán token ở bước 1.
 4. Bấm **Deploy**. Xong sẽ hiện địa chỉ dạng `https://horizon-pe-mod-builds.ten-ban.workers.dev`.
    Sao chép lại.
-5. **Quan trọng:** vào Worker vừa tạo > **Settings > Variables and Secrets**, tìm biến `REPO`.
-   Nếu nó ghi `shopifygav222/horizon-pocket-edition-ios`, sửa thành
-   `vetcuongje-boop/horizon-pocket-edition-ios` rồi bấm **Deploy** / **Save**. Nếu không sửa,
-   dịch vụ sẽ build ở repo gốc chứ không phải repo của bạn.
+5. **Quan trọng:** `REPO` phải là repo của bạn, và phải sửa **trong file `wrangler.toml`** ở nhánh
+   `main` (sửa trên trang Cloudflare sẽ bị ghi đè ở lần deploy sau). Mở
+   <https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/edit/main/packaging/mod-builds-worker/wrangler.toml>,
+   đổi dòng `REPO = "shopifygav222/horizon-pocket-edition-ios"` thành
+   `REPO = "vetcuongje-boop/horizon-pocket-edition-ios"` rồi bấm **Commit changes**. Nếu Worker trên
+   Cloudflare có tên khác `horizon-pe-mod-builds` (ví dụ `horizon-pocket-edition-ios`), sửa luôn
+   dòng `name = ...` cho trùng tên đó, nếu không bản build trên Cloudflare sẽ báo lỗi tên.
+6. Nếu Worker được tạo bằng **Import a repository** (không qua nút Deploy): vào Worker >
+   **Settings > Build**, đặt **Root directory** là `packaging/mod-builds-worker`; và vào
+   **Settings > Variables and Secrets > Add**, loại **Secret**, tên `GITHUB_TOKEN`, giá trị là token.
 
 Kiểm tra: mở địa chỉ đó trên trình duyệt, phải thấy `{"service":"horizon-pe-mod-builds","api":1}`.
 
