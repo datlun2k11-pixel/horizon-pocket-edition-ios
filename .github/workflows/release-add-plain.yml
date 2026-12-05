@@ -78,6 +78,15 @@ jobs:
           p = plistlib.loads(z.read(pl[0]))
           for k in ('CFBundleIdentifier', 'CFBundleDisplayName', 'CFBundleShortVersionString', 'CFBundleVersion'):
               print(k, '=', p.get(k))
+          # The Build button needs the mod builds service's address compiled in.
+          exe = pl[0].rsplit('/', 1)[0] + '/' + p['CFBundleExecutable']
+          data = z.read(exe)
+          import re
+          found = sorted(set(m.decode() for m in re.findall(rb'https://[A-Za-z0-9._-]+\.workers\.dev', data)))
+          if found:
+              print('mod builds service in the app:', ', '.join(found))
+          else:
+              print('::warning::no mod builds service address in the app: it has no Build button')
           PY
           ls -l "$NAME"
       - name: Put it on the release (the pre-release state kept)
