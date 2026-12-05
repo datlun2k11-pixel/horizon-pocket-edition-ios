@@ -991,7 +991,11 @@ mod tests {
             assert_eq!(en.versions, vi.versions, "{}", en.id);
             assert_eq!(en.license, vi.license, "{}", en.id);
             assert_ne!(en.summary, vi.summary, "{}: no Vietnamese summary", en.id);
-            assert_ne!(en.description, vi.description, "{}: no Vietnamese page", en.id);
+            assert_ne!(
+                en.description, vi.description,
+                "{}: no Vietnamese page",
+                en.id
+            );
             assert!(!vi.name.trim().is_empty() && !vi.summary.trim().is_empty());
             assert!(!vi.description.contains('<'), "{}", en.id);
             // A mod its author left unfinished says so in Vietnamese too (catalog_page).
