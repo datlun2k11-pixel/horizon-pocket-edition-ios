@@ -978,7 +978,7 @@ pub(crate) fn use_on(game: &mut Game<'_>, stack: &ItemStack, pos: Pos, face: Pos
     if too_hungry(game, &cfg) || left(game, Some(stack)) == Some(1) {
         return;
     }
-    if game.block_transform(stack, pos, face).is_none() {
+    if game.block_transform(stack, &hit_at(pos, face)).is_none() {
         return;
     }
     // Walked before the use changes the block clicked.
@@ -989,7 +989,7 @@ pub(crate) fn use_on(game: &mut Game<'_>, stack: &ItemStack, pos: Pos, face: Pos
     };
     let stack = stack.clone();
     INTERACTING.with(|i| i.set(true));
-    if !matches!(game.use_block_transformer(&stack, pos, face), Ok(true)) {
+    if !matches!(game.use_block_transformer(&stack, &hit_at(pos, face)), Ok(true)) {
         INTERACTING.with(|i| i.set(false));
         return;
     }
@@ -1011,12 +1011,23 @@ pub(crate) fn use_on(game: &mut Game<'_>, stack: &ItemStack, pos: Pos, face: Pos
         if cfg.prevent_tool_breaking && left(game, Some(&held)).is_some_and(|l| l <= 2) {
             break;
         }
-        if matches!(game.use_block_transformer(&held, b, face), Ok(true)) {
+        if matches!(game.use_block_transformer(&held, &hit_at(b, face)), Ok(true)) {
             done += 1;
             exhaust(game, &cfg);
         }
     }
     INTERACTING.with(|i| i.set(false));
+}
+
+/// Horizon PE: the fork's block transform takes the hit (`Hit`), not a block and a face: the
+/// face's centre of `pos`, from outside the block.
+fn hit_at(pos: Pos, face: Pos) -> super::Hit {
+    super::Hit {
+        pos,
+        face,
+        point: std::array::from_fn(|i| f64::from(pos[i]) + 0.5 + f64::from(face[i]) * 0.5),
+        inside: false,
+    }
 }
 
 /// `BlockBehaviour.getDestroyProgress` starts on `pos`.
