@@ -1,0 +1,93 @@
+name: release-add-plain
+run-name: Add the no-mods .ipa to ${{ inputs.tag || 'v1.1.6-shared-worlds-mods' }} · from ios run ${{ inputs.run_id || '47503428887' }}
+# Adds a plain build (no native mods compiled in) of the same commit to an existing release, beside
+# the Mods .ipa already there. It only adds a file: nothing is replaced or deleted (no --clobber),
+# and the release's pre-release / latest state is left as it is (unlike fork-release.yml, which
+# makes a release a full one). The notes get one line naming the new file.
+on:
+  push:
+    paths:
+      - .github/workflows/release-add-plain.yml
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "The plain ios run (dispatched with deliver, no mods) whose .ipa is added"
+        required: true
+        type: string
+      tag:
+        description: "The existing release's tag"
+        required: true
+        type: string
+      name:
+        description: "The new asset's file name"
+        required: true
+        type: string
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: release-add-plain
+  cancel-in-progress: false
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id || '47503428887' }}
+      TAG: ${{ inputs.tag || 'v1.1.6-shared-worlds-mods' }}
+      NAME: ${{ inputs.name || 'HorizonPE-1.1.6-SharedWorlds-NoMods-unsigned.ipa' }}
+    steps:
+      - name: The run is a plain ios build of the release's commit
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=50" > jobs.json
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > release.json
+          tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          TAG_SHA="$tag_sha" python3 - <<'PY'
+          import json, os
+          run = json.load(open('run.json'))
+          jobs = json.load(open('jobs.json'))['jobs']
+          rel = json.load(open('release.json'))
+          assert run['path'].split('@')[0] == '.github/workflows/ios.yml', run['path']
+          assert run['head_sha'] == os.environ['TAG_SHA'], (run['head_sha'], os.environ['TAG_SHA'])
+          assert 'native mods' not in run['display_title'], run['display_title']
+          ipa = [j for j in jobs if j['name'] == 'ipa']
+          assert ipa and ipa[0]['conclusion'] == 'success', 'ipa job did not succeed'
+          stage = [j for j in jobs if j['name'] == 'stage']
+          assert not stage or stage[0]['conclusion'] == 'skipped', 'mods were staged: not a plain build'
+          names = [a['name'] for a in rel['assets']]
+          print('release assets before:', names, 'prerelease:', rel['prerelease'])
+          assert os.environ['NAME'] not in names, 'that asset is already there: nothing is replaced'
+          PY
+      - name: The .ipa
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -D dist -p "horizon-pe-ios-*"
+          ipa=$(find dist -name '*.ipa' | head -1)
+          [ -n "$ipa" ] || { echo "::error::run $RUN_ID kept no .ipa"; exit 1; }
+          mv "$ipa" "$NAME"
+          python3 - "$NAME" <<'PY'
+          import plistlib, sys, zipfile
+          z = zipfile.ZipFile(sys.argv[1])
+          pl = [n for n in z.namelist() if n.startswith('Payload/') and n.endswith('.app/Info.plist') and n.count('/') == 2]
+          assert pl, 'no app in the .ipa'
+          p = plistlib.loads(z.read(pl[0]))
+          for k in ('CFBundleIdentifier', 'CFBundleDisplayName', 'CFBundleShortVersionString', 'CFBundleVersion'):
+              print(k, '=', p.get(k))
+          PY
+          ls -l "$NAME"
+      - name: Add it to the release (nothing replaced, pre-release kept)
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" "$NAME" -R "$GITHUB_REPOSITORY"
+          body=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body)
+          line="Bản không mods (nguyên bản) / No-mods build: $NAME — cùng commit, không có mod nào được build sẵn / the same commit with no built-in mods."
+          if ! grep -qF "$NAME" <<<"$body"; then
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes "$body"$'\n\n'"$line"
+          fi
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isPrerelease,assets \
+            --jq '{isPrerelease, assets: [.assets[] | {name, size}]}'
