@@ -287,6 +287,7 @@ fn convert_block_sprites(b: horizon_client::block_sprites::BlockSprites) -> sdk_
                         Some(mod_api::client::mesher::TintSource::Fixed(c)) => {
                             sdk_atlas::Tint::Fixed(c)
                         }
+                        Some(_) => sdk_atlas::Tint::None,
                     },
                     translucent: f.translucent,
                 })
@@ -813,7 +814,7 @@ pub fn hud_panel(game: &mut Game<'_>, batch: &mut HudBatch, corners: &mut Corner
         .fold(0.0f32, f32::max);
     let box_w = max_w + 8.0;
     let box_h = lines.len() as f32 * 10.0 + 4.0;
-    let [x, y] = corners.place(c, [box_w, box_h]);
+    let (x, y) = corners.place(c, box_w, box_h);
     batch.fill(
         atlas,
         x,
@@ -830,6 +831,7 @@ pub fn hud_panel(game: &mut Game<'_>, batch: &mut HudBatch, corners: &mut Corner
             x + 4.0,
             y + 3.0 + i as f32 * 10.0,
             horizon_client_render::hud::rgba(r, g, b, 255),
+            true,
         );
     }
 }

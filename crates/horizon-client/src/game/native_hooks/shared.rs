@@ -1080,6 +1080,7 @@ impl Game<'_> {
         );
         canceled
     }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
     pub(super) fn screen_mouse_scrolled(&self, scroll: [f64; 2]) -> bool {
         let Some(screen) = self.screen_view_now() else {
             return false;

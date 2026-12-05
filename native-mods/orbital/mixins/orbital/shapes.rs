@@ -148,11 +148,7 @@ fn draw_label(
         };
     let y = cy + at.y;
     let start = batch.vertices.len();
-    if style.shadow {
-        batch.text(atlas, text, x, y, color(style.color));
-    } else {
-        batch.text_flat(atlas, text, x, y, color(style.color));
-    }
+    batch.text(atlas, text, x, y, color(style.color), style.shadow);
     if (size - 1.0).abs() > 1e-4 {
         batch.scale_since(start, x, y, size, size);
     }
@@ -227,7 +223,7 @@ fn draw_basic(
             } else {
                 cx + at.x
             };
-            batch.text(atlas, text, x, cy + at.y, color(*c));
+            batch.text(atlas, text, x, cy + at.y, color(*c), true);
         }
     }
 }

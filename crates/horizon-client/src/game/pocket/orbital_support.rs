@@ -64,12 +64,14 @@ pub(crate) struct OrbitalBlockEdit {
     pub runs: Vec<OrbitalBlockRun>,
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Debug)]
 pub(crate) struct OrbitalSurfaceHeights {
     pub tag: u32,
     pub heights: Vec<Option<i32>>,
 }
 
+#[allow(dead_code)]
 #[derive(Clone, Debug)]
 pub(crate) struct OrbitalColumnBlocks {
     pub tag: u32,
@@ -160,17 +162,13 @@ fn format_uuid_hyphenated(u: u128) -> String {
     )
 }
 
+#[derive(Default)]
 enum SoundPackJob {
+    #[default]
     Idle,
     Running(Arc<Mutex<Option<Result<(ResourceSource, SoundRegistry), String>>>>),
     Ready,
     Failed,
-}
-
-impl Default for SoundPackJob {
-    fn default() -> Self {
-        Self::Idle
-    }
 }
 
 #[derive(Default)]
