@@ -29,6 +29,15 @@ on:
         description: "Mark it as the latest release"
         type: boolean
         default: true
+      prerelease:
+        description: "A beta: published as a pre-release (the app's update prompt never offers one)"
+        type: boolean
+        default: false
+      title:
+        description: "The release's title (empty: Horizon PE: Shared Worlds + Mods <version>)"
+        required: false
+        type: string
+        default: ""
 permissions:
   contents: write
   actions: read
@@ -46,6 +55,8 @@ jobs:
       TAG_IN: ${{ inputs.tag }}
       NOTES_IN: ${{ inputs.notes }}
       LATEST: ${{ inputs.latest }}
+      PRERELEASE: ${{ inputs.prerelease }}
+      TITLE_IN: ${{ inputs.title }}
     steps:
       - name: The run, and the commit it built
         id: run
@@ -56,10 +67,14 @@ jobs:
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json
           run = json.load(open('run.json'))
-          if run.get('path', '').split('@')[0] != '.github/workflows/ios.yml':
+          # Horizon PE: an ios-mods-check run builds the .ipa through ios.yml too (its job
+          # `together / ipa`), with every mod of the edition: it may be released as well.
+          workflows = ('.github/workflows/ios.yml', '.github/workflows/ios-mods-check.yml')
+          if run.get('path', '').split('@')[0] not in workflows:
               raise SystemExit(f"::error::run {run.get('id')} is not an ios run: {run.get('path')}")
           # The .ipa's own job must have succeeded (the Simulator's start is a check apart).
-          ipa = [j for j in json.load(open('jobs.json'))['jobs'] if j['name'] == 'ipa']
+          ipa = [j for j in json.load(open('jobs.json'))['jobs']
+                 if j['name'] == 'ipa' or j['name'].endswith(' / ipa')]
           if not ipa or ipa[0].get('conclusion') != 'success':
               raise SystemExit(f"::error::run {run.get('id')}'s ipa job did not succeed")
           print(f"sha={run['head_sha']}")
@@ -103,6 +118,9 @@ jobs:
           URL: ${{ steps.run.outputs.url }}
         run: |
           set -euo pipefail
+          title="${TITLE_IN:-Horizon PE: Shared Worlds + Mods ${TAG#v}}"
+          pre="--prerelease=false"
+          if [ "$PRERELEASE" = "true" ]; then pre="--prerelease"; LATEST=false; fi
           notes="${NOTES_IN:-Horizon PE: Shared Worlds + Mods ${TAG#v}, a build of this fork with its built-in native mods, from $URL. Unsigned: sideload it with AltStore, SideStore, Sideloadly or LiveContainer.}"
           # Each gh call says what went wrong in an annotation: the run's log is not always at hand.
           run() {
@@ -117,13 +135,13 @@ jobs:
             run gh release upload "$TAG" "$NAME" -R "$GITHUB_REPOSITORY" --clobber
             latest="--latest=false"
             if [ "$LATEST" = "true" ]; then latest="--latest"; fi
-            run gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --prerelease=false \
-              --notes "$notes" "$latest"
+            run gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false "$pre" \
+              --title "$title" --notes "$notes" "$latest"
           else
             latest="--latest=false"
             if [ "$LATEST" = "true" ]; then latest="--latest"; fi
             run gh release create "$TAG" "$NAME" -R "$GITHUB_REPOSITORY" --target "$SHA" \
-              --title "Horizon PE: Shared Worlds + Mods ${TAG#v}" --notes "$notes" "$latest" || {
+              --title "$title" --notes "$notes" "$latest" $([ "$PRERELEASE" = "true" ] && echo --prerelease) || {
               echo "::error::This repository's token may not make a release (or its tag) here. Make it a draft first, then run this again: gh release create $TAG --draft --target $SHA --title 'Horizon PE: Shared Worlds + Mods ${TAG#v}' --notes x"
               exit 1
             }
@@ -143,7 +161,9 @@ jobs:
           if not mine:
               raise SystemExit(f'::error::{tag} is not among the releases the app reads')
           r = mine[0]
-          assert r['draft'] is False and r['prerelease'] is False, 'a draft or pre-release is never offered'
+          assert r['draft'] is False, 'a draft is never offered'
+          # A beta is a pre-release on purpose: the app's update prompt leaves it out.
+          assert r['prerelease'] is (os.environ['PRERELEASE'] == 'true'), 'pre-release or not, as asked'
           assert re.fullmatch(r'v\d+(\.\d+)*-shared-worlds-mods', tag), tag
           ipas = [a for a in r['assets'] if a['name'].endswith('.ipa')]
           assert ipas, 'no .ipa asset'
