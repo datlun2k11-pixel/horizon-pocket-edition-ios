@@ -120,6 +120,13 @@ IN_REPO = {
                          ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'fps_hud': ('FPS & CPS HUD', 'Frames a second, coloured by how smooth, and clicks a second',
                 ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    # Horizon PE (2026-12-05): ports of Modrinth mods, written anew for this edition.
+    'accurate_block_placement': ('Accurate Block Placement Reborn',
+                                 'Hold Use with a block: every new spot you look at gets one at once',
+                                 ['Horizon PE'], 'MIT',
+                                 'https://github.com/KadTheHunter/AccurateBlockPlacement-Reborn'),
+    'bridgingmod_pe': ('Bridging Mod', 'Bedrock-style bridging: place blocks into the gap you look at, with a preview',
+                       ['Horizon PE'], 'MIT', 'https://github.com/squeeglii/BridgingMod'),
 }
 
 # Horizon PE: a mod the registry names by its repository, by the name its README gives it.

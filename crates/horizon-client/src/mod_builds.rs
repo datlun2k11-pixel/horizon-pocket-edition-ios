@@ -1043,7 +1043,14 @@ mod tests {
             .filter(|(_, m)| m.hnmod)
             .map(|(id, _)| id.as_str())
             .collect();
-        let expected = ["block_counter", "fps_hud", "liteminer", "low_health_alert"];
+        let expected = [
+            "accurate_block_placement",
+            "block_counter",
+            "bridgingmod_pe",
+            "fps_hud",
+            "liteminer",
+            "low_health_alert",
+        ];
         assert_eq!(channel, expected.into_iter().collect());
         let index = horizon_mod_package::index::Index::parse(&older_catalog()).unwrap();
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");

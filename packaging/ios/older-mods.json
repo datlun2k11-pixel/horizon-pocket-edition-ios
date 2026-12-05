@@ -2,6 +2,12 @@
  "checked": "2026-12-05",
  "engine": "starling-0.9.0",
  "mods": {
+  "accurate_block_placement": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.0"
+  },
   "appleskin": {
    "route": "fast",
    "sha256": "native-mods",
@@ -34,6 +40,12 @@
    "version": "1.0.0"
   },
   "block_debris": {
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.0"
+  },
+  "bridgingmod_pe": {
+   "channel": "hnmod",
    "route": "full",
    "sha256": "native-mods",
    "version": "1.0.0"

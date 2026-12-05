@@ -253,5 +253,15 @@
   "name": "Zoom (Phóng to)",
   "summary": "Giữ một phím để phóng to",
   "description": "Phóng to như ống nhòm, nhưng với bất kỳ vật phẩm nào trên tay.\n\n## Trên điện thoại\n\nMod có nút **zoom** (hình kính lúp), có thể di chuyển hoặc ẩn trong Control Hub: chạm để phóng to và chạm lần nữa để thu lại, hoặc giữ nút để phóng to trong lúc ngón tay còn đặt trên đó. Kính lúp chuyển màu vàng khi đang phóng. Tùy chọn > Mod > Zoom chỉnh mức phóng ban đầu."
+ },
+ "accurate_block_placement": {
+  "name": "Accurate Block Placement Reborn (Đặt khối chính xác)",
+  "summary": "Giữ nút Dùng với khối: mỗi chỗ mới bạn nhìn tới được đặt khối ngay",
+  "description": "Đặt khối khi giữ nút Dùng theo tầm nhìn của bạn thay vì theo đồng hồ. Bản gốc của game đặt một khối mỗi bốn tick: di chuyển nhanh thì bị sót chỗ, đứng yên thì khối chồng dồn về phía bạn. Với mod này:\n\n- **Chỗ mới, khối mới**: ngay khi tầm nhìn tới một mặt khối mới, khối được đặt vào đó, nhanh mấy cũng không sót: xây cầu, tường, sàn, quét theo hàng.\n- **Không thừa khối**: nhìn yên vào khối vừa đặt thì không đặt thêm.\n- **Xây lùi** (về phía bạn) hoặc vừa nhảy vừa xây cột: mỗi bước một khối.\n- **Chạm một lần vẫn là một khối.** Cửa, rương và dụng cụ dùng như thường.\n\n## Trên điện thoại\n\nCầm khối, giữ nút Dùng rồi kéo tầm nhìn đi: mỗi chỗ mới được đặt khối. Tùy chọn > Mod > Accurate Block Placement Reborn có công tắc bật/tắt, xây lùi và chạy trên server khác.\n\n## Nên biết\n\nMặc định mod chỉ chạy trong thế giới của bạn (chơi đơn, thế giới LAN hoặc thế giới chung do bạn làm chủ); trên server của người khác khối được đặt theo tốc độ gốc của game, trừ khi bạn bật \"Cả trên server người khác\", nên không bị anticheat bắt. Cách hoạt động theo Accurate Block Placement: Reborn (Clayborn, Flourick, schwar và KadTheHunter, MIT), viết mới cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+ },
+ "bridgingmod_pe": {
+  "name": "Bridging Mod (Xây cầu kiểu Bedrock)",
+  "summary": "Xây cầu kiểu Bedrock: đặt khối vào khoảng trống bạn nhìn, có khung xem trước",
+  "description": "Xây cầu kiểu Bedrock (reach-around), giống Bridging Mod của squeeglii. Cầm một khối, nhìn ra khỏi mép khối vào khoảng trống rồi bấm Dùng: khối được đặt vào cạnh của khối bên cạnh, đúng chỗ bạn nhìn, nên vừa đi tới vừa nhìn phía trước là xây được cầu.\n\n- **Xem trước**: một khung trắng cho thấy khối sẽ được đặt ở đâu.\n- **Ngang chân hoặc thấp hơn một bậc**: khoảng trống ngang chân bạn, hoặc thấp hơn một khối.\n- **Chỉ khi ngồi (Sneak)** nếu bạn muốn (mặc định tắt).\n\n## Trên điện thoại\n\nCầm khối, nhìn ra phía trước qua mép khối (khung trắng hiện ra) rồi bấm hoặc giữ nút Dùng trong khi đi tới. Tùy chọn > Mod > Bridging Mod có phần cài đặt.\n\n## Nên biết\n\nMod chạy ở phía bạn như một lần đặt khối bình thường vào cạnh khối, nên chạy được cả chơi đơn, LAN và server không cài mod. Mod này thay cho Bridging Mod 0.2.2 trên registry, bản đó chờ một cú bấm chuột phải vào không khí mà bản này không bao giờ gửi khi cầm khối. Cách hoạt động theo Bridging Mod (squeeglii, MIT), viết mới cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
  }
 }

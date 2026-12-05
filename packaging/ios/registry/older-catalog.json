@@ -2,6 +2,39 @@
  "schema": 1,
  "projects": [
   {
+   "id": "accurate_block_placement",
+   "kind": "native-mod",
+   "name": "Accurate Block Placement Reborn",
+   "summary": "Hold Use with a block: every new spot you look at gets one at once",
+   "description": "Placing blocks with Use held, timed to your view instead of the clock. Vanilla places a held block every four ticks: move fast and spots are skipped, hold still and blocks pile up toward you. Here:\n\n- **A new spot, a block**: the moment your view comes to a new block side, the block goes there, however fast you move: bridging, walls, floors, sweeping a row.\n- **No extra blocks**: while your view stays on the block you just placed, nothing more is placed.\n- **Building backwards** (toward yourself) or a tower while jumping: one block a step.\n- **A single tap stays one block.** Doors, chests and tools are used at the game's own rate.\n\n## On a phone\n\nHold the Use button with a block and drag your view along: each new spot gets its block. Options > Mods > Accurate Block Placement Reborn turns it, backwards building and servers on or off.\n\n## Good to know\n\nBy default it works only in your own worlds (single player, a LAN or shared world you host); on someone else's server it places at the game's own rate unless you turn on \"Also on other servers\", so it cannot trip an anticheat. Its behaviour follows Accurate Block Placement: Reborn (Clayborn, Flourick, schwar and KadTheHunter, MIT), written anew for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/KadTheHunter/AccurateBlockPlacement-Reborn",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "accurate_block_placement-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/accurate_block_placement-1.0.0.hnmod",
+      "size": 7378,
+      "sha256": "02f9c747566542512042cb15c42d8e248e7e48cd887cfe61453b6eb10c825eac"
+     }
+    }
+   ],
+   "name_vi": "Accurate Block Placement Reborn (Đặt khối chính xác)",
+   "summary_vi": "Giữ nút Dùng với khối: mỗi chỗ mới bạn nhìn tới được đặt khối ngay",
+   "description_vi": "Đặt khối khi giữ nút Dùng theo tầm nhìn của bạn thay vì theo đồng hồ. Bản gốc của game đặt một khối mỗi bốn tick: di chuyển nhanh thì bị sót chỗ, đứng yên thì khối chồng dồn về phía bạn. Với mod này:\n\n- **Chỗ mới, khối mới**: ngay khi tầm nhìn tới một mặt khối mới, khối được đặt vào đó, nhanh mấy cũng không sót: xây cầu, tường, sàn, quét theo hàng.\n- **Không thừa khối**: nhìn yên vào khối vừa đặt thì không đặt thêm.\n- **Xây lùi** (về phía bạn) hoặc vừa nhảy vừa xây cột: mỗi bước một khối.\n- **Chạm một lần vẫn là một khối.** Cửa, rương và dụng cụ dùng như thường.\n\n## Trên điện thoại\n\nCầm khối, giữ nút Dùng rồi kéo tầm nhìn đi: mỗi chỗ mới được đặt khối. Tùy chọn > Mod > Accurate Block Placement Reborn có công tắc bật/tắt, xây lùi và chạy trên server khác.\n\n## Nên biết\n\nMặc định mod chỉ chạy trong thế giới của bạn (chơi đơn, thế giới LAN hoặc thế giới chung do bạn làm chủ); trên server của người khác khối được đặt theo tốc độ gốc của game, trừ khi bạn bật \"Cả trên server người khác\", nên không bị anticheat bắt. Cách hoạt động theo Accurate Block Placement: Reborn (Clayborn, Flourick, schwar và KadTheHunter, MIT), viết mới cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+  },
+  {
    "id": "appleskin",
    "kind": "native-mod",
    "name": "AppleSkin",
@@ -221,6 +254,39 @@
    "name_vi": "Block Debris (Mảnh vỡ khối)",
    "summary_vi": "Khối bị phá vỡ tung thành những mảnh nhỏ của chính nó",
    "description_vi": "Khối bị phá vỡ tung thành những mảnh nhỏ đặc của chính nó (đúng mô hình của khối, được chiếu sáng theo chỗ từng mảnh), bay, lộn nhào, rơi, nảy trên mặt đất rồi nằm yên trước khi mờ đi.\n\n- Mỗi khối vỡ thành mảnh của riêng nó: đá thành vụn xám, kính thành mảnh sắc, lá thành vụn xanh.\n- Các mảnh chỉ để nhìn: không có gì trong thế giới thay đổi, không rơi đồ hai lần.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Block Debris chỉnh số mảnh mỗi khối, kích thước và thời gian tồn tại; ít mảnh hơn thì nhẹ hơn cho điện thoại cũ.\n\n## Nên biết\n\nKhông nên dùng chung với Physics hoặc Horizon Physics, vốn cũng làm khối vỡ thành mảnh: khối sẽ vỡ hai lần.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+  },
+  {
+   "id": "bridgingmod_pe",
+   "kind": "native-mod",
+   "name": "Bridging Mod",
+   "summary": "Bedrock-style bridging: place blocks into the gap you look at, with a preview",
+   "description": "Bedrock-style bridging (reach-around), as squeeglii's Bridging Mod does it. With a block in hand, look out past the edge of a block into the gap and press Use: the block goes against the side of the block next to it, right where you look, so you build a bridge walking forward and looking ahead.\n\n- **A preview**: a white outline shows where the block will go.\n- **Level or a step down**: the gap at your feet's level, or one block lower.\n- **Only while sneaking** if you like (off by default).\n\n## On a phone\n\nHold a block, look ahead past the edge (the outline shows) and press or hold Use while walking forward. Options > Mods > Bridging Mod has its settings.\n\n## Good to know\n\nIt is done on your side as an ordinary placement against a block's side, so it works in single player, on LAN and on servers with no mod there. It replaces the registry's Bridging Mod 0.2.2, which waited for a right click in the air that this edition never sends with a block in hand. Its behaviour follows Bridging Mod (squeeglii, MIT), written anew for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/squeeglii/BridgingMod",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "bridgingmod_pe-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/bridgingmod_pe-1.0.0.hnmod",
+      "size": 8132,
+      "sha256": "e9c24ce684f0e780496ab428f516574cc7206bf6e3ab066e9c728cc2c258dbc9"
+     }
+    }
+   ],
+   "name_vi": "Bridging Mod (Xây cầu kiểu Bedrock)",
+   "summary_vi": "Xây cầu kiểu Bedrock: đặt khối vào khoảng trống bạn nhìn, có khung xem trước",
+   "description_vi": "Xây cầu kiểu Bedrock (reach-around), giống Bridging Mod của squeeglii. Cầm một khối, nhìn ra khỏi mép khối vào khoảng trống rồi bấm Dùng: khối được đặt vào cạnh của khối bên cạnh, đúng chỗ bạn nhìn, nên vừa đi tới vừa nhìn phía trước là xây được cầu.\n\n- **Xem trước**: một khung trắng cho thấy khối sẽ được đặt ở đâu.\n- **Ngang chân hoặc thấp hơn một bậc**: khoảng trống ngang chân bạn, hoặc thấp hơn một khối.\n- **Chỉ khi ngồi (Sneak)** nếu bạn muốn (mặc định tắt).\n\n## Trên điện thoại\n\nCầm khối, nhìn ra phía trước qua mép khối (khung trắng hiện ra) rồi bấm hoặc giữ nút Dùng trong khi đi tới. Tùy chọn > Mod > Bridging Mod có phần cài đặt.\n\n## Nên biết\n\nMod chạy ở phía bạn như một lần đặt khối bình thường vào cạnh khối, nên chạy được cả chơi đơn, LAN và server không cài mod. Mod này thay cho Bridging Mod 0.2.2 trên registry, bản đó chờ một cú bấm chuột phải vào không khí mà bản này không bao giờ gửi khi cầm khối. Cách hoạt động theo Bridging Mod (squeeglii, MIT), viết mới cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
   },
   {
    "id": "chat_animation",

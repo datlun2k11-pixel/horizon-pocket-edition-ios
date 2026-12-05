@@ -4,7 +4,8 @@
 `vein_miner`, `footsteps`, `lively_hands`, `death_coords`, `durability_notifier` and `day_clock`
 are this fork's own (below). `liteminer` is bartekchomik26-dotcom's LiteMiner 1.0.0 for Horizon
 (https://github.com/bartekchomik26-dotcom/Liteminer-rust, a port of iamkaf's Liteminer), ported to
-this fork (below). `block_counter`, `low_health_alert` and `fps_hud` are this fork's mods of the
+this fork (below). `block_counter`, `low_health_alert`, `fps_hud`, `accurate_block_placement` and
+`bridgingmod_pe` are this fork's mods of the
 Catalog's HNMod channel (below): not in every build, a player installs them and presses Build.
 The other fifteen are the mods Horizon PE: Shared Worlds + Mods
 is built with (`docs/shared-worlds-mods.md`): each folder is its author's bundle for Minecraft 26.3
@@ -49,6 +50,8 @@ edition is built from exactly these sources.
 | `block_counter` | Block Counter 1.0.0 | HNMod channel. The blocks the player broke, this session and in all (kept in its settings), in a corner; each count can be reset from its page | MIT |
 | `low_health_alert` | Low Health Alert 1.0.0 | HNMod channel. At 2 to 6 hearts or less the screen's edges pulse red (faster the lower), and on the drop a line in the action bar and a heartbeat say so; quiet in creative and spectator | MIT |
 | `fps_hud` | FPS & CPS HUD 1.0.0 | HNMod channel. Frames a second in a corner, green, yellow or red by how smooth, with the 1% low and slowest frame and clicks a second if wanted | MIT |
+| `accurate_block_placement` | Accurate Block Placement Reborn 1.0.0 | HNMod channel. A held Use with a block places at once on every new spot the view comes to and adds nothing while the view stays (`RemoteInputWorld::use_delay` RETURN); building backwards a block a step; only in the player's own worlds unless asked. After Accurate Block Placement: Reborn (Clayborn, Flourick, schwar, KadTheHunter; MIT); written anew | MIT |
+| `bridgingmod_pe` | Bridging Mod 1.0.0 | HNMod channel. Bedrock-style reach-around bridging: with the crosshair out past a block's edge, Use places against that block's side in the gap looked into (`remote_use` HEAD, the hit given to the game's own use), with a see-through outline; on the client, so on any server. After squeeglii's Bridging Mod (MIT); written anew. Replaces the registry's server-side `bridgingmod` 0.2.2, which waited for an air click this edition never sends with a block in hand | MIT |
 
 ## Other authors' older-format mods, fixed here
 
@@ -77,7 +80,8 @@ marked "Horizon PE" in its source, so a build takes them from these folders:
 
 The Catalog's Mods shelf has a filter of its own, **HNMod** (beside All, Native, Older and
 Content), for the `.hnmod` mods made or ported for this edition: `liteminer` (also in every build),
-`block_counter`, `low_health_alert` and `fps_hud`. Each is an older-format entry
+`block_counter`, `low_health_alert`, `fps_hud`, `accurate_block_placement` and `bridgingmod_pe`.
+Each is an older-format entry
 (`packaging/ios/older-mods.json`, `"channel": "hnmod"`) whose bundle is kept in
 `packaging/ios/older-bundles/` and listed in `packaging/ios/registry/older-catalog.json` (tag
 `hnmod`, written by `tools/older_catalog.py`): Install it there, then Build at the top of the Mods
