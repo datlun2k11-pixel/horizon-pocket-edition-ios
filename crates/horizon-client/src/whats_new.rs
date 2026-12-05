@@ -464,6 +464,30 @@ const NEW_MODS_1_1_2: &[(&str, &str)] = &[
         "vein_miner",
         "sneak and break an ore: the whole vein comes with it",
     ),
+    (
+        "accurate_block_placement",
+        "hold Use with a block: every new spot you look at gets one",
+    ),
+    (
+        "block_counter",
+        "the blocks you broke, this session and in all",
+    ),
+    (
+        "bridgingmod_pe",
+        "bridging as on Bedrock: into the gap you look at, with a preview",
+    ),
+    (
+        "fps_hud",
+        "frames a second, coloured by how smooth, and clicks a second",
+    ),
+    (
+        "liteminer",
+        "press K and mine: the vein, a tunnel, a staircase or a 3x3",
+    ),
+    (
+        "low_health_alert",
+        "red edges and a heartbeat when your health runs low",
+    ),
 ];
 
 /// Horizon PE: what the card's list of new mods says first: where they are, and how long a
