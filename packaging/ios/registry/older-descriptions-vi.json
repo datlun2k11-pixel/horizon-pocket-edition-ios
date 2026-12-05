@@ -229,11 +229,6 @@
   "summary": "Điểm đánh dấu: N để tạo, M để xem danh sách, tên và khoảng cách trong thế giới",
   "description": "Điểm đánh dấu tại chỗ bạn đứng: đặt tên, tọa độ, chiều không gian và màu, rồi thấy tên, khoảng cách và dấu của nó trong thế giới. Danh sách lọc theo chiều không gian và cho ẩn, hiện, sửa hoặc xóa từng điểm. Khi bạn chết, một điểm đỏ đánh dấu chỗ đó; giữ lại năm điểm mới nhất.\n\n## Trên điện thoại\n\nMod có hai nút riêng: **danh sách điểm đánh dấu** (phím M) và **điểm mới** (phím N), có thể di chuyển hoặc ẩn trong Control Hub. Tùy chọn > Mod > Waypoints có các phím và bật tắt nhãn cùng điểm chỗ chết."
  },
- "wrench": {
-  "name": "Wrench (Cờ lê)",
-  "summary": "Mod native mẫu của Starling: cờ lê xoay khối",
-  "description": "Mod native mẫu của Starling: một chiếc cờ lê như trong Create, làm từ một vật phẩm gốc của game.\n\n- **Xoay khối**: dùng cờ lê lên một khối có thể quay hướng khác (cầu thang, khúc gỗ, piston, phễu, đường ray...) và nó quay sang hướng tiếp theo.\n- **Tháo máy**: ngồi xuống và dùng cờ lê lên một bộ phận đá đỏ hay máy móc, nó rời ra nguyên vẹn vào túi đồ của bạn.\n\n## Trên điện thoại\n\nCầm cờ lê (mặc định là que gỗ) và chạm vào khối. Tùy chọn > Mod > Cờ lê chọn vật phẩm làm cờ lê và cho phép ngồi xuống để tháo máy hay không.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod."
- },
  "zoom": {
   "name": "Zoom (Phóng to)",
   "summary": "Giữ một phím để phóng to",

@@ -1691,38 +1691,6 @@
    "description_vi": "Điểm đánh dấu tại chỗ bạn đứng: đặt tên, tọa độ, chiều không gian và màu, rồi thấy tên, khoảng cách và dấu của nó trong thế giới. Danh sách lọc theo chiều không gian và cho ẩn, hiện, sửa hoặc xóa từng điểm. Khi bạn chết, một điểm đỏ đánh dấu chỗ đó; giữ lại năm điểm mới nhất.\n\n## Trên điện thoại\n\nMod có hai nút riêng: **danh sách điểm đánh dấu** (phím M) và **điểm mới** (phím N), có thể di chuyển hoặc ẩn trong Control Hub. Tùy chọn > Mod > Waypoints có các phím và bật tắt nhãn cùng điểm chỗ chết."
   },
   {
-   "id": "wrench",
-   "kind": "native-mod",
-   "name": "Wrench",
-   "summary": "Starling's example native mod: a wrench that turns blocks",
-   "description": "Starling's example native mod: a wrench, as in Create, made of a vanilla item.\n\n- **Turn a block**: use the wrench on a block that can face another way (stairs, logs, pistons, hoppers, rails and more) and it turns to its next direction.\n- **Take a machine apart**: sneak and use it on a redstone part or machine and it comes off whole, into your inventory.\n\n## On a phone\n\nHold the wrench (a stick at first) and tap the block. Options > Mods > Wrench chooses the item that is the wrench and whether sneaking takes machines apart.\n\n## Good to know\n\nIt changes the world itself, so it works in your own worlds and in a LAN or shared world you host. On someone else's server it works only if that server has it.",
-   "authors": [
-    "Starling"
-   ],
-   "license": "MIT",
-   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
-   "tags": [
-    "native",
-    "rust"
-   ],
-   "versions": [
-    {
-     "version": "0.1.0",
-     "api": "native-1/2c8d20ecc4b22806461bfd8cfe8e9bea603a4573/0d6b103c70633d8fd9443d8d0acd3aadaacedb06",
-     "game": "26.3",
-     "file": {
-      "name": "wrench-0.1.0.hnmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/wrench-0.1.0.hnmod",
-      "size": 11360,
-      "sha256": "ccda99c66468f0130742aed43ece51084064d13f16c612f3a9bc8e92f0ec6d70"
-     }
-    }
-   ],
-   "name_vi": "Wrench (Cờ lê)",
-   "summary_vi": "Mod native mẫu của Starling: cờ lê xoay khối",
-   "description_vi": "Mod native mẫu của Starling: một chiếc cờ lê như trong Create, làm từ một vật phẩm gốc của game.\n\n- **Xoay khối**: dùng cờ lê lên một khối có thể quay hướng khác (cầu thang, khúc gỗ, piston, phễu, đường ray...) và nó quay sang hướng tiếp theo.\n- **Tháo máy**: ngồi xuống và dùng cờ lê lên một bộ phận đá đỏ hay máy móc, nó rời ra nguyên vẹn vào túi đồ của bạn.\n\n## Trên điện thoại\n\nCầm cờ lê (mặc định là que gỗ) và chạm vào khối. Tùy chọn > Mod > Cờ lê chọn vật phẩm làm cờ lê và cho phép ngồi xuống để tháo máy hay không.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Trên máy chủ của người khác, nó chỉ chạy khi máy chủ đó cũng có mod."
-  },
-  {
    "id": "zoom",
    "kind": "native-mod",
    "name": "Zoom",

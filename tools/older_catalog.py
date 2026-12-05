@@ -73,13 +73,11 @@ IN_REPO = {
                'https://github.com/Lauch2/horizon-waymap-mod'),
     'zoom': ('Zoom', 'Hold a key to zoom in', ['Horizon'], 'MIT', 'https://github.com/horizon-rust/horizon-mods'),
     # Horizon PE: the rest of native-mods/ (its README.md): built into this edition, in the Catalog
-    # so a player can read what each one does, and Starling's own example.
+    # so a player can read what each one does.
     'biomecompass': ('BiomeCompass', 'Find the nearest biome you name', ['d3grando'], 'MIT',
                      'https://github.com/d3grando/biomecompass'),
     'connected_textures': ('ContinuityHorizon', 'Connected textures for glass, bookshelves and more',
                            ['tariksabanuz'], 'MIT', 'https://github.com/tariksabanuz/ContinuityHorizon'),
-    'wrench': ('Wrench', "Starling's example native mod: a wrench that turns blocks", ['Starling'], 'MIT',
-               'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'block_debris': ('Block Debris', 'A broken block bursts into small pieces of itself', ['Horizon PE'], 'MIT',
                      'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'day_clock': ('Day Clock', "The world's day and time of day in a corner", ['Horizon PE'], 'MIT',

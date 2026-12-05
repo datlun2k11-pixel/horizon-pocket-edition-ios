@@ -272,11 +272,6 @@
    "sha256": "8ff61c453204ac26cdbe24588ccaa5660af3ffbc815fb4ad0ef4d7d7e6b1bae9",
    "version": "1.1.0"
   },
-  "wrench": {
-   "route": "full",
-   "sha256": "native-mods",
-   "version": "0.1.0"
-  },
   "zoom": {
    "route": "fast",
    "sha256": "native-mods",

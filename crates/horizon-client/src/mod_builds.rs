@@ -937,7 +937,7 @@ mod tests {
         let all = if fetched.is_some() {
             index.projects.len()
         } else {
-            27
+            26
         };
         assert!(
             checked >= all,
@@ -973,7 +973,7 @@ mod tests {
             assert_eq!(bundle.manifest.version, p.versions[0].version);
             packaged += 1;
         }
-        assert!(packaged >= 27, "only {packaged} packaged mods");
+        assert!(packaged >= 26, "only {packaged} packaged mods");
     }
 
     /// Horizon PE: in Vietnamese every older mod's entry has its own name, summary and page
@@ -1078,14 +1078,8 @@ mod tests {
         for (id, older) in list {
             assert!(names_a_mod(id, &older.version), "{id}@{}", older.version);
         }
-        // Left out by the owner: never offered.
-        for out in [
-            "toggle_sprint",
-            "eatinganimation",
-            "serverify",
-            "fence_perch",
-        ] {
-            assert!(!list.contains_key(out), "{out}");
-        }
+        // Left out by the owner: never offered. Horizon PE: this fork's owner listed
+        // toggle_sprint, eatinganimation and fence_perch again (tools/older_mods_list.py).
+        assert!(!list.contains_key("serverify"), "serverify");
     }
 }
