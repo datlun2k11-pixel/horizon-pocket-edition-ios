@@ -50,13 +50,17 @@ bindings = [
   { name = "button", ty = "usize", value = "button" },
 ]
 
-# Pinned: Minecraft.handleKeybinds, in the window joined to a world (every single-player world,
-# LAN and servers), before it reads the held Use's timer (`rightClickDelay == 0`): the timer is
-# 0 when the view came to a new spot for the block in hand.
+# Pinned: Minecraft.tick, in the window joined to a world (every single-player world, LAN and
+# servers), just before handleKeybinds (`remote_handle_input`) reads the held Use's timer
+# (`rightClickDelay == 0`): the timer is 0 when the view came to a new spot for the block in
+# hand. (handleKeybinds itself has statements for phones only, which a mixin's target can't.)
 [[injection]]
 id = "delay"
-kind = "HEAD"
-target = "horizon_client::game::remote::Game<'_>::remote_handle_input"
+kind = "BEFORE_CALL"
+target = "horizon_client::game::remote::client_level_tick::Game<'_>::tick_remote_level_body"
+selector = "self.remote_handle_input"
+require = 1
+ordinal = 0
 helper = "delay.rs"
 bindings = [
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },

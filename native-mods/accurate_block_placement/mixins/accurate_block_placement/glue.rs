@@ -114,7 +114,7 @@ fn block_in_hand(game: &Game<'_>) -> bool {
         .is_some_and(|s| game.items().get(&s.item).is_some_and(|i| i.block.is_some()))
 }
 
-/// `remote_handle_input`'s HEAD: before the tick's keys act, the held Use's timer (the game's
+/// Just before `remote_handle_input`: before the tick's keys act, the held Use's timer (the game's
 /// `use_delay`, which the held Use waits to be 0) as this mod wants it.
 pub(super) fn before_input(game: &mut Game<'_>) {
     if !game.right {
