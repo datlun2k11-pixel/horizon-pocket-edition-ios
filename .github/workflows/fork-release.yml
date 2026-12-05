@@ -16,7 +16,7 @@ on:
         required: true
         type: string
       tag:
-        description: "The tag (v1.1.4-shared-worlds-mods); empty: the version the run was built with"
+        description: "The tag (v1.1.5-shared-worlds-mods); empty: the version the run was built with"
         required: false
         type: string
         default: ""
