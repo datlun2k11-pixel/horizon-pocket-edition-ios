@@ -100,6 +100,30 @@ jobs:
           print(f"{len(built)} built, {len(failed)} failed, {len(refused)} not taken")
           PY
           cp "$RUNNER_TEMP/survey.json" "$RUNNER_TEMP/logs/survey.json"
+      # Horizon PE: the list once more as annotations, in pieces, for whoever can read a run's
+      # annotations but not its artifacts (tools/catalog_from_annotations.py puts it back together).
+      - name: The list as annotations
+        run: |
+          python3 - packaging/ios/catalog-buildable.json <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          text = json.dumps(data, separators=(",", ":"))
+          parts = [text[i:i + 3000] for i in range(0, len(text), 3000)]
+          for n, part in enumerate(parts):
+              print(f"::notice title=catalog-buildable {n + 1}/{len(parts)}::{part}")
+          PY
+      - name: Why the others were left out, as annotations
+        run: |
+          python3 - "$RUNNER_TEMP/logs/survey.json" <<'PY'
+          import json, sys
+          rows = json.load(open(sys.argv[1], encoding="utf-8"))
+          why = {m: (r.get("failed") or [r.get("refused")])[0][:240] for m, r in sorted(rows.items())
+                 if "failed" in r or "refused" in r}
+          text = json.dumps(why, separators=(",", ":"))
+          parts = [text[i:i + 3000] for i in range(0, len(text), 3000)][:10]
+          for n, part in enumerate(parts):
+              print(f"::notice title=catalog-failed {n + 1}/{len(parts)}::{part}")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: catalog-buildable
