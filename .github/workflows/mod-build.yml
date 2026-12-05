@@ -137,7 +137,9 @@ jobs:
           # The mods this edition is always built with (the Mods edition's), in the old format,
           # and the player's older-format mods with them.
           built_in=""
-          if [ -f native-mods/built-in.txt ]; then
+          # The plain edition (a `-shared-worlds` tag, no mods built in: its app is built so)
+          # takes the player's mods alone.
+          if [ -f native-mods/built-in.txt ] && [[ "$TAG" != *-shared-worlds ]]; then
             built_in=$(grep -v '^#' native-mods/built-in.txt | tr -s ' \n' ' ' | sed 's/^ *//; s/ *$//')
           fi
           # The player's older mods: applied with them (ios.yml `mods`), and named apart

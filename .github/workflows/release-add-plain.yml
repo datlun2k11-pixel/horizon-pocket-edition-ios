@@ -1,27 +1,30 @@
 name: release-add-plain
-run-name: Add the no-mods .ipa to ${{ inputs.tag || 'v1.1.6-shared-worlds-mods' }} · from ios run ${{ inputs.run_id || '47503428887' }}
-# Adds a plain build (no native mods compiled in) of the same commit to an existing release, beside
-# the Mods .ipa already there. It only adds a file: nothing is replaced or deleted (no --clobber),
-# and the release's pre-release / latest state is left as it is (unlike fork-release.yml, which
-# makes a release a full one). The notes get one line naming the new file.
+run-name: Put ${{ inputs.name }} on ${{ inputs.tag }} · from run ${{ inputs.run_id }}
+# Puts an .ipa an iOS build kept (an `ios` run, or an `ios-mods-check` run that calls it) on an
+# existing release, under the given name: the plain 1.1.6 beta (no mods built in) and the Mods one
+# beside it. A file of that name already there is replaced only with `replace`; no other file is
+# touched, and the release's pre-release / latest state is left as it is (unlike fork-release.yml,
+# which makes a release a full one). The notes get a line naming the plain file, once.
 on:
-  push:
-    paths:
-      - .github/workflows/release-add-plain.yml
   workflow_dispatch:
     inputs:
       run_id:
-        description: "The plain ios run (dispatched with deliver, no mods) whose .ipa is added"
+        description: "The build run whose .ipa is put on the release"
         required: true
         type: string
       tag:
         description: "The existing release's tag"
         required: true
         type: string
+        default: v1.1.6-shared-worlds-mods
       name:
-        description: "The new asset's file name"
+        description: "The asset's file name"
         required: true
         type: string
+      replace:
+        description: "Replace a file of that name already there"
+        type: boolean
+        default: false
 permissions:
   contents: write
   actions: read
@@ -35,32 +38,29 @@ jobs:
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
-      RUN_ID: ${{ inputs.run_id || '47503428887' }}
-      TAG: ${{ inputs.tag || 'v1.1.6-shared-worlds-mods' }}
-      NAME: ${{ inputs.name || 'HorizonPE-1.1.6-SharedWorlds-NoMods-unsigned.ipa' }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+      NAME: ${{ inputs.name }}
+      REPLACE: ${{ inputs.replace }}
     steps:
-      - name: The run is a plain ios build of the release's commit
+      - name: The run built the .ipa
         run: |
           set -euo pipefail
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?per_page=50" > jobs.json
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > release.json
-          tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
-          TAG_SHA="$tag_sha" python3 - <<'PY'
+          python3 - <<'PY'
           import json, os
           run = json.load(open('run.json'))
           jobs = json.load(open('jobs.json'))['jobs']
           rel = json.load(open('release.json'))
-          assert run['path'].split('@')[0] == '.github/workflows/ios.yml', run['path']
-          assert run['head_sha'] == os.environ['TAG_SHA'], (run['head_sha'], os.environ['TAG_SHA'])
-          assert 'native mods' not in run['display_title'], run['display_title']
-          ipa = [j for j in jobs if j['name'] == 'ipa']
-          assert ipa and ipa[0]['conclusion'] == 'success', 'ipa job did not succeed'
-          stage = [j for j in jobs if j['name'] == 'stage']
-          assert not stage or stage[0]['conclusion'] == 'skipped', 'mods were staged: not a plain build'
+          print('run:', run['path'], run['head_branch'], run['head_sha'])
+          ipa = [j for j in jobs if j['name'] == 'ipa' or j['name'].endswith('/ ipa')]
+          assert ipa and ipa[0]['conclusion'] == 'success', 'the ipa job did not succeed'
           names = [a['name'] for a in rel['assets']]
           print('release assets before:', names, 'prerelease:', rel['prerelease'])
-          assert os.environ['NAME'] not in names, 'that asset is already there: nothing is replaced'
+          if os.environ['NAME'] in names and os.environ['REPLACE'] != 'true':
+              raise SystemExit('that asset is already there, and replace is off')
           PY
       - name: The .ipa
         run: |
@@ -80,14 +80,22 @@ jobs:
               print(k, '=', p.get(k))
           PY
           ls -l "$NAME"
-      - name: Add it to the release (nothing replaced, pre-release kept)
+      - name: Put it on the release (the pre-release state kept)
         run: |
           set -euo pipefail
-          gh release upload "$TAG" "$NAME" -R "$GITHUB_REPOSITORY"
-          body=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body)
-          line="Bản không mods (nguyên bản) / No-mods build: $NAME — cùng commit, không có mod nào được build sẵn / the same commit with no built-in mods."
-          if ! grep -qF "$NAME" <<<"$body"; then
-            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes "$body"$'\n\n'"$line"
+          if [ "$REPLACE" = true ]; then
+            gh release upload "$TAG" "$NAME" -R "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release upload "$TAG" "$NAME" -R "$GITHUB_REPOSITORY"
           fi
+          case "$NAME" in
+            *NoMods*)
+              body=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body)
+              line="Bản không mods (nguyên bản) / No-mods build: $NAME — cùng commit, không có mod nào được build sẵn / the same commit with no built-in mods."
+              if ! grep -qF "$NAME" <<<"$body"; then
+                gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes "$body"$'\n\n'"$line"
+              fi
+              ;;
+          esac
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isPrerelease,assets \
-            --jq '{isPrerelease, assets: [.assets[] | {name, size}]}'
+            --jq '{isPrerelease, assets: [.assets[] | {name, size, updatedAt}]}'
