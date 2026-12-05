@@ -756,6 +756,7 @@ impl Backend for MixerBackend {
             return;
         }
         let (namespace, path) = sound.path();
+        let downmix_mono = namespace == "orbital";
         let file = Resource::file(self.root.clone(), format!("assets/{namespace}/{path}"));
         // A looping sound follows its entity in one client's tracking only: each keeps its own.
         if !looping && self.duplicate(channel, (namespace, &path)) {
@@ -765,7 +766,17 @@ impl Backend for MixerBackend {
             // A streamed sound loops by restarting its stream.
             let mixer = self.mixer.clone();
             std::thread::spawn(move || {
-                let samples = decode(&file).map(|(s, r, c)| (Arc::new(s), r, c));
+                let samples = decode(&file).map(|(s, r, c)| {
+                    if downmix_mono && c > 1 {
+                        let mono: Vec<f32> = s
+                            .chunks(c as usize)
+                            .map(|f| f.iter().sum::<f32>() / f.len() as f32)
+                            .collect();
+                        (Arc::new(mono), r, 1)
+                    } else {
+                        (Arc::new(s), r, c)
+                    }
+                });
                 attach(&mixer, channel, samples, looping);
             });
             return;
@@ -786,7 +797,18 @@ impl Backend for MixerBackend {
                         // Queued twice before the first decode finished.
                         let cached = cache.lock().ok().and_then(|mut c| c.get(&job.key));
                         let samples = cached.unwrap_or_else(|| {
-                            let samples = decode(&job.file).map(|(s, r, c)| (Arc::new(s), r, c));
+                            let mono_key = job.key.starts_with("orbital:");
+                            let samples = decode(&job.file).map(|(s, r, c)| {
+                                if mono_key && c > 1 {
+                                    let mono: Vec<f32> = s
+                                        .chunks(c as usize)
+                                        .map(|f| f.iter().sum::<f32>() / f.len() as f32)
+                                        .collect();
+                                    (Arc::new(mono), r, 1)
+                                } else {
+                                    (Arc::new(s), r, c)
+                                }
+                            });
                             if let Ok(mut c) = cache.lock() {
                                 c.insert(job.key, samples.clone());
                             }

@@ -119,11 +119,12 @@ impl Game<'_> {
                 .into_iter()
                 .chain(self.offhand.as_ref())
                 .any(|s| {
-                    !horizon_client::android_controls::item_uses_on_tap(&s.item)
-                        && self
-                            .items()
-                            .get(&s.item)
-                            .is_some_and(super::remote::item_has_use)
+                    self.native_input.claimant(&s.item).is_some()
+                        || (!horizon_client::android_controls::item_uses_on_tap(&s.item)
+                            && self
+                                .items()
+                                .get(&s.item)
+                                .is_some_and(super::remote::item_has_use))
                 })
     }
     /// iOS: a key from the window's keyboard for a field that has no key path of its own, which
@@ -847,6 +848,12 @@ impl Game<'_> {
             }
             _ => {}
         }
+        if t.phase == TouchPhase::Started && self.orbital_hud_touch([b.width, b.height], p) {
+            self.mobile.controls.ignore(t.id);
+            self.audio.play_button_click();
+            self.android_touch_haptic(10);
+            return;
+        }
         let in_menu = self.pad_in_menu();
         self.mobile.controls.in_menu =
             in_menu && !(self.screen == Screen::Options && self.options_waiting_for_key());
@@ -1363,6 +1370,10 @@ impl Game<'_> {
         }
         if name == "mouse.scroll.up" || name == "mouse.scroll.down" {
             if down {
+                let scroll_y = if name == "mouse.scroll.up" { 1.0 } else { -1.0 };
+                if self.screen_mouse_scrolled([0.0, scroll_y]) {
+                    return;
+                }
                 let delta = if name == "mouse.scroll.up" { 8.0 } else { 1.0 };
                 let next = horizon_client::mouse::ScrollWheelHandler::next_selection(
                     delta,
@@ -1424,9 +1435,19 @@ impl Game<'_> {
         if self.debug_key(key, action) {
             return;
         }
+        if !down {
+            self.touch_key_for_mods(key, false);
+            if self.screen_key_released(key) {
+                return;
+            }
+        } else if self.screen_key_pressed(key, false) {
+            return;
+        }
         self.native_panel_key_event(key, down, false);
         // Horizon PE: and the mods made with the mod API (pocket/touch_mod_keys.rs).
-        self.touch_key_for_mods(key, down);
+        if down {
+            self.touch_key_for_mods(key, true);
+        }
         if self.screen == Screen::Options {
             if down {
                 let _ = self.options_key(key, None);

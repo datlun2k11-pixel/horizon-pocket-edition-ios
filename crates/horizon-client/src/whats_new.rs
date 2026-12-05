@@ -185,6 +185,7 @@ const NOTES: &[Notes] = &[
             "Mob textures follow a pack's rules: name, biome, health, items, time and more.",
             "Random mob models: a pack's numbered models are picked per mob.",
             "New mods: Death Coordinates, Durability Notifier and Day Clock.",
+            "Orbital Laser: 15 orbital strikes, the Uplink wheel and touch controls.",
         ],
         fixed: &[
             "Turning a broken resource pack on or off no longer closes the game.",

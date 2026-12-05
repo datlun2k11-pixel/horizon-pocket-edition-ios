@@ -403,6 +403,7 @@ impl Game<'_> {
                 },
             });
         self.mods.selected = content.chain(code).collect();
+        self.mods.orbital_sync_selected();
         self.mods.refused = Default::default();
         let mod_sources = self.mods.clone();
         let (selected, server) = (

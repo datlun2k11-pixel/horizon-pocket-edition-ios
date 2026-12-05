@@ -50,6 +50,12 @@ struct Globals {
     // mirrored (its screen runs right to left), else 1; y the clip-space depth its clip plane's
     // entities come forward (`fs_entity_clipped`), 0 without one; z 1 with a clip plane.
     world_view: vec4<f32>,
+    // A mod's world warp (gfx/warp.rs): params, camera + partial tick, sub-millimetre remainder + 1.
+    warp: array<vec4<f32>, 6>,
+    // A mod's first-person hand tint (entity.wgsl).
+    hand_tint: vec4<f32>,
+    // A mod's world warp data (256 floats).
+    warp_data: array<vec4<f32>, 64>,
 }
 @group(0) @binding(0) var<uniform> globals: Globals;
 @group(0) @binding(1) var sprites: texture_2d_array<f32>;
@@ -208,6 +214,14 @@ fn sprite_at(tiled: vec2<f32>, layer: u32, du: vec2<f32>, dv: vec2<f32>) -> vec4
     return sample_nearest(uv, layer, pixel, du, dv, texel_screen, tiled_face);
 }
 
+var<private> warp_section: vec3<f32>;
+// [world warp]
+struct Warped {
+    pos: vec3<f32>,
+    tint: vec3<f32>,
+}
+fn world_warp(pos: vec3<f32>, copy: u32) -> Warped { return Warped(pos, vec3<f32>(1.0)); }
+// [end world warp]
 // The terrain stages' values, as the code reads them. What crosses from the vertex stage to the
 // fragment stage is `TerrainWire`: the same values in fewer interpolant locations.
 struct TerrainOut {
@@ -230,6 +244,8 @@ struct TerrainOut {
     // The camera-relative height, for the water mirror's cut at the plane.
     height: f32,
     emissive_layer: u32,
+    // [warp out]
+    // [end warp out]
 }
 // `TerrainOut` in 5 interpolant locations instead of 12. A GPU's vertex stage pays for each
 // location it exports (AMD's parameter cache gives one a whole slot, however few of its four
@@ -248,6 +264,8 @@ struct TerrainWire {
     @location(3) d: vec4<f32>,
     // `layer`, `emission`, `fade` and `emissive_layer`.
     @location(4) @interpolate(flat) e: vec4<u32>,
+    // [warp varyings]
+    // [end warp varyings]
 }
 fn to_wire(o: TerrainOut) -> TerrainWire {
     var w: TerrainWire;
@@ -257,6 +275,8 @@ fn to_wire(o: TerrainOut) -> TerrainWire {
     w.c = vec4(o.uv, o.scene);
     w.d = vec4(o.spherical, o.cylindrical, o.height, 0.0);
     w.e = vec4(o.layer, o.emission, o.fade, o.emissive_layer);
+    // [warp to wire]
+    // [end warp to wire]
     return w;
 }
 fn from_wire(w: TerrainWire) -> TerrainOut {
@@ -274,6 +294,8 @@ fn from_wire(w: TerrainWire) -> TerrainOut {
     o.emission = w.e.y;
     o.fade = w.e.z;
     o.emissive_layer = w.e.w;
+    // [warp from wire]
+    // [end warp from wire]
     return o;
 }
 // Whether a fading tile or section leaves this pixel out (gfx/lod.rs's
@@ -382,12 +404,18 @@ fn terrain_uv(packed: vec2<u32>, w: f32) -> vec2<f32> {
 // `1 - visibility` (gfx.rs's `section_instance`): masked off, the step; the rest is
 // `RenderSection.getVisibility`. A fading one (negative) is fully visible.
 fn instance_step(w: f32) -> f32 {
+    if w >= 1.0 {
+        return 1.0 / 32768.0;
+    }
     if w > 0.0 {
         return bitcast<f32>(bitcast<u32>(w) & 0xff800000u);
     }
     return fract(abs(w));
 }
 fn instance_visibility(w: f32) -> f32 {
+    if w >= 1.0 {
+        return 1.0;
+    }
     if w > 0.0 {
         return 1.0 - f32(bitcast<u32>(w) & 0x7fffffu) / 8388608.0;
     }
@@ -694,7 +722,10 @@ fn hdr_facing() -> f32 {
 }
 fn terrain_vertex(position: vec3<f32>, uv: vec2<f32>, layer: u32, color: vec4<f32>,
     light: vec2<u32>, origin: vec3<f32>, w: f32) -> TerrainOut {
-    let pos = position + origin;
+    warp_section = origin;
+    let copy = select(0u, u32(w), w >= 1.0);
+    let warped = world_warp(position + origin, copy);
+    let pos = warped.pos;
     var out: TerrainOut;
     out.clip = fade_depth(globals.view_proj * vec4(pos, 1.0), w);
     out.local = position;
@@ -714,7 +745,7 @@ fn terrain_vertex(position: vec3<f32>, uv: vec2<f32>, layer: u32, color: vec4<f3
         }
     }
     let block = max(f32(light.y), dynamic_block_light(pos));
-    out.color = vec4(color.rgb, 1.0) * sample_lightmap(f32(light.x) / 16.0, block / 16.0);
+    out.color = vec4(color.rgb, 1.0) * sample_lightmap(f32(light.x) / 16.0, block / 16.0) * vec4(warped.tint, 1.0);
     out.scene = vec2(block / 16.0, f32(light.x) / 16.0);
     if globals.colored_count.x > 0u {
         out.color = vec4(min(out.color.rgb + color.rgb * native_colored_light(pos), vec3(1.0)), out.color.a);
@@ -731,6 +762,8 @@ fn terrain_vertex(position: vec3<f32>, uv: vec2<f32>, layer: u32, color: vec4<f3
         out.visibility = mix(1.0, instance_visibility(w),
             clamp((length(pos) - CHUNK_FULLY_VISIBLE_RANGE) / CHUNK_FULLY_VISIBLE_RANGE, 0.0, 1.0));
     }
+    // [warp vertex]
+    // [end warp vertex]
     return out;
 }
 fn linear_fog(d: f32, start: f32, end: f32) -> f32 {

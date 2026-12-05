@@ -226,6 +226,7 @@ pub use prepared_model::{
     test_prepared_generation,
 };
 mod block_entity_positions;
+mod hold;
 #[cfg(test)]
 mod inter_stage_tests;
 mod section_fade;
@@ -234,6 +235,7 @@ mod sprite_arrays_tests;
 mod terrain_model;
 #[cfg(any(test, feature = "test-support"))]
 pub(crate) mod test_gpu;
+mod warp;
 mod weather;
 mod world_text;
 use cull::occlusion_culling_requested;
@@ -249,11 +251,13 @@ pub use entity_batch::{
 use external::{shadow_box, shadow_runs};
 pub use frustum::{Cull, Frusta, JoinedFrusta, ShadowCull};
 use frustum::{block_entities_within_reach, frustum, shadow_casters, taa_frustum};
+pub use hold::HELD_UPLOAD_BYTES;
 use section_fade::{
     CHUNK_VISIBILITY_THRESHOLD, FadeInputs, chunk_visibility, fade_millis, section_instance,
     section_visibility,
 };
 pub use view::{View, ViewSet};
+pub use warp::WorldWarp;
 
 /// Window.getAppropriateLineWidth, in framebuffer pixels.
 pub fn outline_width(width: u32) -> f32 {
@@ -471,6 +475,7 @@ pub mod pack_uniforms;
 mod pack_weather;
 mod pass_timing_api;
 use pass_timing_api::{after_culling_pass, pixel_count, world_pass_after_culling};
+mod mod_post;
 mod page_runs;
 pub mod panorama;
 mod readback;
@@ -627,6 +632,12 @@ struct Globals {
     /// A mod's world view's own (`world_views::ViewCamera`), zero outside one: x -1 when it is
     /// mirrored, else 1; y the clip-space depth its entities come forward; z 1 with a clip plane.
     world_view: [f32; 4],
+    /// A mod's world warp (gfx/warp.rs): params, camera + partial tick, sub-millimetre remainder + 1.
+    warp: [[f32; 4]; 6],
+    /// A mod's first-person hand tint, w 1 while on in hand_globals only.
+    hand_tint: [f32; 4],
+    /// A mod's world warp data (256 floats).
+    warp_data: [[f32; 4]; warp::WARP_DATA_VEC4],
 }
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
@@ -666,6 +677,34 @@ impl<'a> MeshFacts<'a> {
             empty: mesh.solid.is_empty() && mesh.translucent.is_empty(),
         }
     }
+}
+struct HeldSection {
+    visibility: u64,
+    block_entities: Vec<([i32; 3], u32)>,
+    lights: Vec<([i32; 3], u32)>,
+    bounds: Option<[glam::Vec3; 2]>,
+    translucent: bool,
+    empty: bool,
+    bytes: u64,
+    gpu: Option<SectionGpu>,
+}
+impl HeldSection {
+    fn facts(&self) -> MeshFacts<'_> {
+        MeshFacts {
+            visibility: self.visibility,
+            block_entities: &self.block_entities,
+            lights: &self.lights,
+            bounds: self.bounds,
+            translucent: self.translucent,
+            empty: self.empty,
+        }
+    }
+}
+fn held_mesh_bytes(mesh: &SectionMesh) -> u64 {
+    let vertices =
+        (mesh.solid.len() + mesh.translucent.len()) * std::mem::size_of::<TerrainVertex>();
+    let indices = (mesh.translucent.len() / 4) * 6 * 4;
+    (vertices + indices) as u64
 }
 /// The water mirror's targets: the world as a camera mirrored about the water plane sees
 /// it, at half the world's resolution (the material stage's `reflection`).
@@ -1639,6 +1678,8 @@ pub struct Renderer {
     layout: crate::chunk::ColumnLayout,
     /// Resolution scale, FXAA and TAA (Horizon settings).
     world_post: world_post::Post,
+    /// A mod's post pass (capability `render`).
+    mod_post: mod_post::ModPost,
     /// Frame generation (Horizon setting).
     frame_gen: frame_gen::FrameGen,
     /// The entities' texture atlas (`entity_group`'s), for frame generation's motion.
@@ -1708,6 +1749,13 @@ pub struct Renderer {
     pub separate_ao: bool,
     /// Shader-pack terrain pages used by post processing, retained between frames.
     pack_pages: Vec<pack_post::TerrainPage>,
+    /// A mod's hold on the world (`hold.rs`), and the sections waiting behind it.
+    hold: hold::Gate,
+    held: FxHashMap<SectionKey, HeldSection>,
+    hold_within: Vec<(f64, f64, f64)>,
+    warp_kit: warp::Kit,
+    warp: Option<warp::Pipelines>,
+    warp_builds: warp::Builds,
     /// Camera-relative selection outline vertices, retained between frames.
     outline_edges_scratch: Vec<[f32; 6]>,
     /// Selection outline line vertices, retained between frames.
@@ -5094,7 +5142,7 @@ impl Renderer {
         // With flat draws' page groups the per-section solid draws read their vertices from
         // the page too (`Flat::page_group`), in either layout of the solid quads
         // (`mesher::packed`): only the origins stay a vertex buffer, at slot 1.
-        let (solid, solid_split, solid_mirror, flipped) = match &flat {
+        let (solid, solid_split, solid_mirror, flipped, pulled_layout) = match &flat {
             Some(f) => {
                 let pulled_layout = kept.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                     label: Some("Horizon terrain layout (pulled)"),
@@ -5137,9 +5185,10 @@ impl Renderer {
                         None,
                     ),
                     solid("Terrain solid (flipped)", "vs_section", "fs_solid", front),
+                    Some(pulled_layout),
                 )
             }
-            None => (solid, solid_split, solid_mirror, flipped),
+            None => (solid, solid_split, solid_mirror, flipped, None),
         };
         // The solid quads in the compact layout where every pass reads it; the first world
         // frames settle it for the picked pack (`follow_packed_layout`).
@@ -5310,6 +5359,8 @@ impl Renderer {
         let cull_on = cull.is_some() && (!crate::PHONE || cull_env.is_ok());
         let depth = Self::depth(&device, &config);
         let world_post = world_post::Post::new(&device, frame_format, &adapter.get_info().name);
+        let mut mod_post = mod_post::ModPost::new(&device, frame_format);
+        mod_post.set_atlas(&sprite_views, &sprite_nearest);
         let uploads = upload::Uploads::new(&device);
         let section_uploads = upload::Uploads::with_chunk(&device, SECTION_UPLOAD_CHUNK);
         let stars = stars::Stars::new(&device, (frame_format, linear_light));
@@ -5607,12 +5658,26 @@ impl Renderer {
             occlusion: occlusion::Occlusion::new(crate::chunk::MIN_Y, crate::chunk::HEIGHT / 16),
             layout: crate::chunk::ColumnLayout::VANILLA,
             world_post,
+            mod_post,
             frame_gen: frame_gen::FrameGen::new(),
             entity_atlas: atlas_view.clone(),
             hdr: None,
             hdr_lighting_setting: true,
             emission_stats,
             emissive_lookup,
+            hold: Default::default(),
+            held: Default::default(),
+            hold_within: Vec::new(),
+            warp_kit: warp::Kit {
+                layout: layout.clone(),
+                pulled_layout,
+                entity_layout: entity_layout.clone(),
+                format: frame_format,
+                linear_light,
+                sprite_constants: [sprite_constants[0].1, sprite_constants[1].1],
+            },
+            warp: None,
+            warp_builds: Default::default(),
             output_caps,
             output_rejected: None,
             auto_off_since: None,
@@ -6373,9 +6438,86 @@ impl Renderer {
     ) -> Option<bool> {
         self.occlusion.visible_for_camera(key, camera_section)
     }
+    fn drop_held(&mut self, key: SectionKey) {
+        if let Some(held) = self.held.remove(&key) {
+            self.hold.take(held.bytes);
+            if let Some(gpu) = held.gpu {
+                self.release_mesh(gpu);
+            }
+        }
+    }
+    fn swap_held_one(&mut self, key: SectionKey, held: HeldSection) {
+        self.hold.take(held.bytes);
+        let facts = held.facts();
+        let fading = self.before_mesh(key, &facts);
+        self.after_mesh(key, &facts, held.gpu, fading);
+    }
+    fn swap_all_held(&mut self) {
+        let mut items: Vec<(SectionKey, HeldSection)> = self.held.drain().collect();
+        items.sort_unstable_by_key(|(k, _)| *k);
+        for (key, held) in items {
+            self.swap_held_one(key, held);
+        }
+    }
+    fn swap_held_outside(&mut self) {
+        let within = &self.hold_within;
+        let mut outside: Vec<SectionKey> = self
+            .held
+            .keys()
+            .copied()
+            .filter(|&k| !hold::covers(within, k))
+            .collect();
+        outside.sort_unstable();
+        for key in outside {
+            if let Some(held) = self.held.remove(&key) {
+                self.swap_held_one(key, held);
+            }
+        }
+    }
+    fn sync_hold_world(&mut self) {
+        let (want, within) = crate::render_slots::hold_world_state();
+        if self.hold.ask(want, Instant::now()) == hold::Action::Swap {
+            self.hold_within.clear();
+            self.swap_all_held();
+        } else if self.hold.held() {
+            let changed = self.hold_within != within;
+            self.hold_within = within;
+            if changed && !self.hold_within.is_empty() && !self.held.is_empty() {
+                self.swap_held_outside();
+            }
+        }
+        crate::render_slots::set_world_held(self.hold.held());
+    }
     pub fn upload(&mut self, key: SectionKey, mesh: &SectionMesh) {
         if let Some(copies) = &mut self.capture_copies {
             copies.section(key, mesh);
+        }
+        self.sync_hold_world();
+        if self.hold.held() && hold::covers(&self.hold_within, key) {
+            let bytes = held_mesh_bytes(mesh);
+            if self.hold.spend(bytes) == hold::Action::Swap {
+                self.hold_within.clear();
+                self.swap_all_held();
+                crate::render_slots::set_world_held(false);
+            } else {
+                self.drop_held(key);
+                let gpu = self.upload_mesh(mesh);
+                self.hold.add(bytes);
+                self.held.insert(
+                    key,
+                    HeldSection {
+                        visibility: mesh.visibility,
+                        block_entities: mesh.block_entities.clone(),
+                        lights: mesh.lights.clone(),
+                        bounds: mesh.bounds,
+                        translucent: !mesh.translucent.is_empty(),
+                        empty: mesh.solid.is_empty() && mesh.translucent.is_empty(),
+                        bytes,
+                        gpu,
+                    },
+                );
+                return;
+            }
         }
         let facts = MeshFacts::of(mesh);
         let fading = self.before_mesh(key, &facts);
@@ -6757,7 +6899,8 @@ impl Renderer {
         let meshes = self
             .sections
             .values_mut()
-            .chain(self.lods.values_mut().flat_map(|tile| tile.meshes_mut()));
+            .chain(self.lods.values_mut().flat_map(|tile| tile.meshes_mut()))
+            .chain(self.held.values_mut().filter_map(|h| h.gpu.as_mut()));
         let flat = self
             .flat
             .as_mut()
@@ -6800,7 +6943,8 @@ impl Renderer {
                 let meshes = self
                     .sections
                     .values_mut()
-                    .chain(self.lods.values_mut().flat_map(|tile| tile.meshes_mut()));
+                    .chain(self.lods.values_mut().flat_map(|tile| tile.meshes_mut()))
+                    .chain(self.held.values_mut().filter_map(|h| h.gpu.as_mut()));
                 match begin_shrink(arena, &self.device, meshes, *part) {
                     Some(true) => break,
                     Some(false) => wait = SHRINK_RETRY, // the other arena may still go
@@ -6824,7 +6968,8 @@ impl Renderer {
         let meshes = self
             .sections
             .values_mut()
-            .chain(self.lods.values_mut().flat_map(|tile| tile.meshes_mut()));
+            .chain(self.lods.values_mut().flat_map(|tile| tile.meshes_mut()))
+            .chain(self.held.values_mut().filter_map(|h| h.gpu.as_mut()));
         // As many quads a frame either way: a quad's indices are a quarter of its bytes.
         let cap = match part {
             Part::Indices => COMPACT_BUDGET / 4,
@@ -6997,6 +7142,10 @@ impl Renderer {
         self.newest_lod_fade = None;
         self.block_entity_revision = next_block_entity_revision();
         self.sections.clear();
+        self.held.clear();
+        self.hold.reset();
+        self.hold_within.clear();
+        crate::render_slots::set_world_held(false);
         self.ray_clear();
         self.rt.clear();
         self.lods.clear();
@@ -7224,6 +7373,7 @@ impl Renderer {
             let retiring = !self.lod_cutout.is_empty() && self.lod_cutout.contains(&(x, z));
             for sy in 0..self.layout.sections() as i32 {
                 let key = (x, sy, z);
+                self.drop_held(key);
                 block_entities |= self.block_entities.remove(&key).is_some();
                 self.block_entity_section_revisions.remove(&key);
                 self.block_entity_membership_revisions.remove(&key);
@@ -7263,6 +7413,12 @@ impl Renderer {
         }
         self.occlusion.remove_columns(&gone);
         let kept = |key: &SectionKey| !gone.contains(&(key.0, key.2));
+        if !self.held.is_empty() {
+            let dropped: Vec<SectionKey> = self.held.keys().copied().filter(|k| !kept(k)).collect();
+            for key in dropped {
+                self.drop_held(key);
+            }
+        }
         let before = self.block_entities.len();
         self.block_entities.retain(|key, _| kept(key));
         if self.block_entities.len() != before {
@@ -8087,6 +8243,8 @@ impl Renderer {
             &self.sprite_unused,
             Some(self.mipmaps + 1),
         );
+        self.mod_post
+            .set_atlas(&self.sprite_views, &self.sprite_nearest);
         self.group = terrain_group(
             &self.device,
             "Horizon terrain resources",
@@ -8646,6 +8804,22 @@ impl Renderer {
                     .unwrap_or(image)
             }
         };
+        self.sync_hold_world();
+        crate::render_slots::set_captured_frame(crate::render_slots::CapturedFrame {
+            yaw: frame.yaw,
+            pitch: frame.pitch,
+            fov_degrees: frame.fov_degrees,
+            bob: frame.bob,
+            spin: frame.spin,
+            depth_far: frame.depth_far,
+            distance: frame.distance,
+            sun_angle: frame.sky.sun_angle,
+            sky_color: frame.sky.sky_color,
+            fog_color: frame.sky.fog_color,
+            partial_tick: frame.partial_tick,
+            title: frame.title,
+            started_secs: self.started.elapsed().as_secs_f32(),
+        });
         // One command buffer for the frame, after the section copies staged
         // since the last one: Metal commits every command buffer wgpu-core
         // makes (one per run of copies and two per pass) on its own.
@@ -8706,8 +8880,21 @@ impl Renderer {
         let pose = frame.bob * frame.spin;
         let view_proj = views.primary().view_proj(pose);
         laps.lap("r_acquire");
-        // TAA runs where the world post pass does, not under a shader pack's own.
+        let mod_post_active = crate::render_slots::mod_post().filter(|mp| {
+            !frame.title
+                && self
+                    .mod_post
+                    .prepare(&self.device, mp.version, &mp.source, mp.atlas, mp.history)
+        });
+        if mod_post_active.is_none() {
+            self.mod_post.tend(&self.device);
+        }
+        if let Some((v, a, h)) = crate::render_slots::last_post_query() {
+            crate::render_slots::set_last_post_settled(self.mod_post.settled(v, a, h));
+        }
+        // TAA runs where the world post pass does, not under a shader pack's own or a mod's pass.
         let taa = !frame.title
+            && mod_post_active.is_none()
             && self.pack_post.as_ref().is_none_or(|p| p.1.is_none())
             && self.native.as_ref().is_none_or(|n| n.post.is_none());
         let hdr_lighting = self.shader_pack_kind().is_none();
@@ -8793,6 +8980,33 @@ impl Renderer {
         if let Some(lookup) = &mut self.emissive_lookup {
             lookup.update(&self.queue, frame.emissive_layers);
         }
+        let warp_req = crate::render_slots::world_warp();
+        let active_warp = warp_req.as_ref().map(|r| warp::WorldWarp {
+            source: &r.source,
+            version: r.version,
+            params: r.params,
+            anchor: r.anchor,
+            copies: r.copies,
+            radius: r.radius,
+            data: &r.data,
+            partial_tick: frame.partial_tick,
+        });
+        let warp_on = active_warp
+            .as_ref()
+            .is_some_and(|w| !frame.title && self.prepare_warp(w));
+        if !warp_on {
+            self.tend_warps();
+        }
+        let warp_uniform = active_warp
+            .as_ref()
+            .filter(|_| warp_on)
+            .map_or([[0.0; 4]; 6], |w| warp::uniform(w, frame.camera));
+        let warp_data_uniform = active_warp
+            .as_ref()
+            .filter(|_| warp_on)
+            .map_or([[0.0; 4]; warp::WARP_DATA_VEC4], |w| {
+                warp::data_uniform(w.data)
+            });
         let globals = Globals {
             view_proj: jittered.to_cols_array_2d(),
             fog_color,
@@ -8892,6 +9106,9 @@ impl Renderer {
             hdr_gains,
             view_origin: [0.0; 4],
             world_view: [0.0; 4],
+            warp: warp_uniform,
+            hand_tint: [0.0; 4],
+            warp_data: warp_data_uniform,
         };
         self.uploads
             .buffer(&mut encoder, &self.globals, 0, bytemuck::bytes_of(&globals));
@@ -8926,8 +9143,14 @@ impl Renderer {
             frame.depth_far,
         ));
         let hand_view_proj = hand_projection * frame.bob * view;
+        let hand_tint = if frame.title {
+            None
+        } else {
+            crate::render_slots::hand_tint()
+        };
         let hand_globals = Globals {
             view_proj: hand_view_proj.to_cols_array_2d(),
+            hand_tint: hand_tint.map_or([0.0; 4], |[r, g, b]| [r, g, b, 1.0]),
             ..globals
         };
         self.uploads.buffer(
@@ -8952,7 +9175,11 @@ impl Renderer {
         // Frustum culling and camera-relative origins.
         let cull_proj = views.cull().view_proj(pose);
         let view = Frustum {
-            planes: frustum(cull_proj),
+            planes: if warp_on {
+                [glam::Vec4::new(0.0, 0.0, 0.0, 1.0); 6]
+            } else {
+                frustum(cull_proj)
+            },
         };
         let camera = frame.camera;
         let camera_section = camera_section(camera, self.layout.min_y());
@@ -8960,7 +9187,7 @@ impl Renderer {
         // (above the screen's top, the far shore, the trees against the sky).
         let mirror_plane = frame
             .water_plane
-            .filter(|_| !frame.title && self.wants_water_plane());
+            .filter(|_| !frame.title && !warp_on && self.wants_water_plane());
         let mirror = mirror_plane.map(|plane| Frustum {
             planes: frustum(view::mirror_view_projection(
                 cull_proj,
@@ -8970,11 +9197,11 @@ impl Renderer {
         // Solid quads facing away from the eye are left out: the bob moves
         // the eye off `camera`, so it is found from the projection. With the mirror, those
         // facing its eye are kept too: it sits straight below, at this camera-relative y.
-        let eye = view::projection_center(cull_proj).filter(|_| self.sides_on);
+        let eye = view::projection_center(cull_proj).filter(|_| self.sides_on && !warp_on);
         let mirror_low = mirror_plane
             .zip(eye)
             .map(|(plane, eye)| 2.0 * (plane - frame.camera.y as f32) - eye.y);
-        let culling = !frame.title && frame.cave_culling;
+        let culling = !frame.title && frame.cave_culling && !warp_on;
         if culling {
             crate::spans::time("occlusion", || {
                 self.start_occlusion(camera, frame.detail_distance)
@@ -9044,6 +9271,7 @@ impl Renderer {
             .is_some_and(|n| n.displacement.is_some());
         let mut gpu_frame = self.gpu_culling.is_some()
             && !frame.title
+            && !warp_on
             && !pack_terrain
             && shadow_view.is_none()
             && mirror_plane.is_none()
@@ -9257,9 +9485,18 @@ impl Renderer {
             // the sections GPU culling draws: every layer animates.
             self.animate(&mut encoder, frame.ticks, !frame.title && !gpu_frame);
         }
+        let copied: Vec<usize> = active_warp
+            .as_ref()
+            .filter(|_| warp_on)
+            .map_or(Vec::new(), |w| warp::near(w, camera, &visible));
+        let copies = active_warp
+            .as_ref()
+            .filter(|_| !copied.is_empty())
+            .map_or(0, |w| w.copies);
         let listed = visible.len() + visible_lods.len();
         let viewed = listed + shadow_visible.len();
-        let instances = viewed + self.world_views.sections.sections().count();
+        let base_instances = viewed + self.world_views.sections.sections().count();
+        let instances = base_instances + copied.len() * copies as usize;
         if instances as u64 > self.instance_capacity {
             self.instance_capacity = (instances as u64).next_power_of_two();
             self.instances = self.device.create_buffer(&wgpu::BufferDescriptor {
@@ -9309,6 +9546,13 @@ impl Renderer {
                 .chain(self.world_views.sections.sections().map(|v| {
                     let code = fade_code(sections.get(v.slot), &v.key);
                     section_instance(v.origin, code, visibility(v.key))
+                }))
+                .chain((1..=copies).flat_map(|copy| {
+                    let visible = &visible;
+                    copied.iter().map(move |&i| {
+                        let o = visible[i].origin;
+                        [o[0], o[1], o[2], copy as f32]
+                    })
                 })),
         );
         if !self.origins.is_empty() {
@@ -9360,6 +9604,7 @@ impl Renderer {
             .filter(|c| {
                 self.cull_on
                     && !frame.title
+                    && !warp_on
                     && !pack_terrain
                     && self.multi_draw
                     // Occlusion is found from the camera, not the mirror's eye.
@@ -9541,6 +9786,42 @@ impl Renderer {
         }
         self.solid_runs
             .regroup(&mut self.draws, &mut self.draw_pages, 0);
+        if copies > 0 && !copied.is_empty() {
+            let copy_start = self.draws.len();
+            self.solid_runs.clear();
+            for copy in 0..copies as usize {
+                for (n, &i) in copied.iter().enumerate() {
+                    let (v, s) = (&visible[i], self.sections.get(visible[i].slot));
+                    let instance = (base_instances + copy * copied.len() + n) as u32;
+                    let start = self.draws.len();
+                    facing_runs_from(
+                        &s.sides,
+                        None,
+                        None,
+                        v.origin,
+                        Quads::All,
+                        |first, quads| {
+                            let base = s.solid_base() + first * 4;
+                            self.draws.push([quads * 6, 1, 0, base, instance]);
+                            self.draw_pages.push((s.page, None));
+                        },
+                    );
+                    self.solid_runs.push_in(
+                        0,
+                        v.distance,
+                        s.page,
+                        start,
+                        self.draws.len() - start,
+                        [0; 3],
+                    );
+                }
+            }
+            self.solid_runs
+                .regroup(&mut self.draws, &mut self.draw_pages, copy_start);
+            if split_solid {
+                opaque_draws = self.draws.len();
+            }
+        }
         let phase1_draws = self.draws.len() as u32;
         // Draws `[..opaque_end]` hold opaque quads, `[cutout_start..phase1_draws]` cutout ones.
         let (opaque_end, cutout_start) = if split_solid {
@@ -9913,6 +10194,7 @@ impl Renderer {
         // path.
         let oit_on = self.improved_transparency
             && !frame.title
+            && !warp_on
             && self.pack_post.as_ref().is_none_or(|p| p.1.is_none())
             && self.native.is_none()
             && oit::supported(&self.device);
@@ -10380,6 +10662,7 @@ impl Renderer {
         let flat_frame = match &mut self.flat {
             Some(flat)
                 if self.flat_on
+                    && !warp_on
                     // They copy the CPU's lists alone (GPU culling is never offered
                     // where vanilla frames draw flat).
                     && !gpu_frame
@@ -10506,6 +10789,7 @@ impl Renderer {
         // after the world pass, as `GameRenderer.render` hands them the main target's.
         let post_reads_depth = !frame.title && !frame.post_effects.effects.is_empty();
         let keep_depth = pack_reads_world
+            || mod_post_active.is_some()
             || post_reads_depth
             || (taa && self.world_post.taa)
             || oit_on
@@ -10560,7 +10844,7 @@ impl Renderer {
         let scaled = self.world_post.prepare(
             &self.device,
             [self.config.width, self.config.height],
-            pack_reads_world || fg,
+            pack_reads_world || fg || mod_post_active.is_some(),
         );
         let (world_view, world_depth) = match &scaled {
             Some((color, depth)) => (color, depth),
@@ -10951,10 +11235,12 @@ impl Renderer {
             .and_then(|n| Some((n.material.as_ref()?, &n.frame.group)));
         // Without HDR output, the solid shaders without its lighting (`SolidPipeline`).
         let hdr = self.hdr.is_some();
+        let warped = self.warp.as_ref().filter(|_| warp_on);
         let settled_single = self.solid_settled_single.as_ref().filter(|_| {
             self.settled_single_on
                 && !hdr
                 && !frame.title
+                && !warp_on
                 && !flat_frame
                 && !gpu_frame
                 && self.native.is_none()
@@ -11331,8 +11617,11 @@ impl Renderer {
                     let (opaque, cutout) = (opaque_end as u32, cutout_start as u32);
                     type Draws = std::ops::Range<u32>;
                     let passes: &[(&wgpu::RenderPipeline, Draws, Draws)] =
-                        match (material, &self.solid_split) {
-                            (None, Some((opaque_pipeline, cutout_pipeline))) => &[
+                        match (warped, material, &self.solid_split) {
+                            (Some(w), _, _) => {
+                                &[(&w.solid, 0..phase1_draws, phase1_draws..solid_draws)]
+                            }
+                            (None, None, Some((opaque_pipeline, cutout_pipeline))) => &[
                                 (
                                     solid_passes
                                         .opaque(false)
@@ -11569,7 +11858,8 @@ impl Renderer {
             pass.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
             if entity_quads > 0 || !self.prepared_draws.is_empty() {
                 pass.stage(self.own_timing.as_mut(), "entities");
-                pass.set_pipeline(&self.entity_pipeline);
+                let entity_pipe = warped.map_or(&self.entity_pipeline, |w| &w.entity);
+                pass.set_pipeline(entity_pipe);
                 pass.set_bind_group(0, &self.entity_group, &[]);
                 pass.set_vertex_buffer(0, self.entity_buffer.slice(..));
                 if self.prepared_draws.is_empty() {
@@ -11582,7 +11872,7 @@ impl Renderer {
                     prepared_model::draw_ordered(
                         &mut pass,
                         &prepared_model::EntityRangePass {
-                            pipeline: &self.entity_pipeline,
+                            pipeline: entity_pipe,
                             hdr_pipeline: &self.hdr_entity_mark_pipeline,
                             vertices: &self.entity_buffer,
                             indices: &self.indices,
@@ -12050,7 +12340,7 @@ impl Renderer {
                 None => {
                     pass.split(self.own_timing.as_mut(), "translucent terrain");
                     pass.stage(self.own_timing.as_mut(), "translucent terrain");
-                    pass.set_pipeline(translucent_pipeline);
+                    pass.set_pipeline(warped.map_or(translucent_pipeline, |w| &w.translucent));
                     pass.set_index_buffer(self.indices.slice(..), wgpu::IndexFormat::Uint32);
                     pass.set_vertex_buffer(1, self.instances.slice(..));
                     self.draw_sections(
@@ -12216,6 +12506,70 @@ impl Renderer {
                 self.draw_hand(&mut pass, hand_quads, world_quads + additive_quads);
             }
         }
+        let mod_picture = match (&scaled, &mod_post_active) {
+            (Some((color, depth)), Some(mp)) => {
+                let size = self.world_post.size().unwrap_or([1, 1]);
+                let aspect = size[0] as f32 / size[1].max(1) as f32;
+                let turn = Mat4::from_mat3(glam::Mat3::from_mat4(frame.bob * frame.spin));
+                let mp_view = turn * crate::camera::view_matrix(frame.yaw, frame.pitch);
+                let mp_proj = world_projection(frame.fov_degrees, aspect, frame.depth_far);
+                let eye = mp_view
+                    .inverse()
+                    .transform_point3(-frame.bob.w_axis.truncate());
+                let sky = frame.sky.sky_color;
+                let at = [
+                    frame.camera.x + f64::from(eye.x),
+                    frame.camera.y + f64::from(eye.y),
+                    frame.camera.z + f64::from(eye.z),
+                ];
+                let day_fraction = (crate::render_slots::mod_day_time().rem_euclid(24_000) as f32
+                    + frame.partial_tick)
+                    / 24_000.0;
+                let mut uniform = mod_post::FrameUniform {
+                    view: mp_view.to_cols_array_2d(),
+                    projection: mp_proj.to_cols_array_2d(),
+                    inverse_view: mp_view.inverse().to_cols_array_2d(),
+                    inverse_projection: mp_proj.inverse().to_cols_array_2d(),
+                    camera_position: [at[0] as f32, at[1] as f32, at[2] as f32, 0.0],
+                    camera_rest: [
+                        (at[0] - f64::from(at[0] as f32)) as f32,
+                        (at[1] - f64::from(at[1] as f32)) as f32,
+                        (at[2] - f64::from(at[2] as f32)) as f32,
+                        0.0,
+                    ],
+                    time: [0.0, 0.0, day_fraction, frame.partial_tick],
+                    sun: [sun.x, sun.y, sun.z, sun_angle],
+                    sky_color: [sky[0], sky[1], sky[2], 1.0],
+                    fog_color,
+                    view_params: [
+                        NEAR_PLANE,
+                        frame.depth_far,
+                        frame.distance,
+                        frame.fov_degrees.to_radians(),
+                    ],
+                    ..Default::default()
+                };
+                for (to, from) in uniform.mod_params.iter_mut().zip(mp.params.chunks(4)) {
+                    to.copy_from_slice(from);
+                }
+                let data = mp.data.as_ref().map(|(words, ver)| (&words[..], *ver));
+                self.mod_post.set_data(&self.device, &self.queue, data);
+                Some(
+                    self.mod_post
+                        .run(
+                            &self.device,
+                            &self.queue,
+                            &mut encoder,
+                            color,
+                            depth,
+                            size,
+                            uniform,
+                        )
+                        .clone(),
+                )
+            }
+            _ => None,
+        };
         if let Some((color, depth)) = &scaled
             && pack_post
             && let Some((dimension, Some(mut post))) = self.pack_post.take()
@@ -12325,11 +12679,12 @@ impl Renderer {
             // Below the screen's size `final` works at the world's size too (a program reading
             // the buffers by pixel lines up), and the picture goes up sharper than a stretch.
             let upscale = self.world_post.upscales_pack();
+            let input = mod_picture.as_ref().unwrap_or(color);
             post.run(
                 &self.device,
                 &self.queue,
                 &mut encoder,
-                color,
+                input,
                 depth,
                 if upscale { color } else { &view_target },
                 frame,
@@ -12358,10 +12713,11 @@ impl Renderer {
         {
             let size = self.world_post.size().unwrap_or([1, 1]);
             let history_reset = native.frame.take_history_reset();
+            let input = mod_picture.as_ref().unwrap_or(color);
             post.run(
                 &self.device,
                 &mut encoder,
-                (color, depth, &native.frame.surface_view),
+                (input, depth, &native.frame.surface_view),
                 &view_target,
                 size,
                 history_reset,
@@ -12371,8 +12727,14 @@ impl Renderer {
             let world = self
                 .frame_gen
                 .world(&self.device, &self.world_post, &self.config);
-            self.world_post
-                .finish(&self.queue, &mut encoder, &world, self.own_timing.as_mut());
+            if let Some(pic) = &mod_picture {
+                let group = self.world_post.bind(&self.device, pic);
+                self.world_post
+                    .finish_with(&mut encoder, &world, &group, self.own_timing.as_mut());
+            } else {
+                self.world_post
+                    .finish(&self.queue, &mut encoder, &world, self.own_timing.as_mut());
+            }
             let camera = frame_gen::Camera {
                 jittered,
                 view_proj,
@@ -12410,6 +12772,14 @@ impl Renderer {
                 };
                 self.draw_overlay(&mut encoder, frame, &generated_view, generated, &overlay);
             }
+        } else if let Some(pic) = &mod_picture {
+            let group = self.world_post.bind(&self.device, pic);
+            self.world_post.finish_with(
+                &mut encoder,
+                &view_target,
+                &group,
+                self.own_timing.as_mut(),
+            );
         } else if scaled.is_some() {
             self.world_post.finish(
                 &self.queue,

@@ -1743,6 +1743,7 @@ impl Game<'_> {
         // Kept mod block entity geometry belongs to the world leaving.
         self.kept_block_entities.get_mut().clear();
         self.mod_view_distances.take();
+        self.orbital_left_world();
         self.clear_narrator();
         // updateLevelInEngines(null): every sound stops and the music manager
         // lets go of its track. Leaving a server comes straight here, not
@@ -7395,7 +7396,7 @@ impl Game<'_> {
             if let Some(yaw) = steer {
                 player.yaw = yaw;
             }
-            MotionWorld {
+            let mut motion = MotionWorld {
                 entities: &entity_collisions,
                 player,
                 scene: &mut self.world,
@@ -7407,8 +7408,8 @@ impl Game<'_> {
                 damage_hooks: &self.damage_hooks,
                 tag_items: None,
                 block_registries: None,
-            }
-            .controlled_simulation_tick_with_sprint_window(keys, sprint_window)?;
+            };
+            Self::orbital_player_tick(&mut motion, keys, sprint_window)?;
         } else {
             // LivingEntity.baseTick counts hurtTime down for a dead or riding
             // player too (controlled_simulation_tick does it otherwise): left
