@@ -1,7 +1,10 @@
 name: fmt-diff
-# Horizon PE: ios-guard's formatting, with what it would change said as an annotation (its logs
+# Horizon PE: ios-guard's formatting (on demand, and when this file changes), with what it would change said as an annotation (its logs
 # can't always be read where the change is made). Reads only; changes nothing.
 on:
+  push:
+    paths:
+      - .github/workflows/fmt-diff.yml
   workflow_dispatch:
 permissions:
   contents: read
