@@ -158,6 +158,39 @@
    "description_vi": "Chế tạo La bàn quần xã, chọn một quần xã và đi theo kim để tới nơi gần nhất có quần xã đó.\n\n- **La bàn**: chế tạo giống la bàn thường với thêm nguyên liệu; dùng nó để mở danh sách mọi quần xã.\n- **Tìm kiếm**: lan dần từ chỗ bạn đứng, mỗi tick một ít để game không bị giật, và báo đã tìm tới đâu.\n- **Đường đi**: kim chỉ về nơi tìm thấy, và một dòng ở góc màn hình (hoặc thanh thông báo) cho biết quần xã, khoảng cách và hướng.\n\n## Trên điện thoại\n\nCầm la bàn và chạm Dùng để chọn quần xã. Tùy chọn > Mod > BiomeCompass chỉnh bán kính tìm kiếm, khoảng cách lấy mẫu, độ cao tìm kiếm (cả hang động), chỗ hiện dòng thông tin, và lệnh dịch chuyển tới đó (`/biomecompass tp`) có chỉ dành cho quản trị viên hay không.\n\n## Nên biết\n\nViệc tìm kiếm chạy trong phần thế giới của trò chơi, nên trên máy chủ của người khác chỉ chạy khi máy chủ đó cũng có mod."
   },
   {
+   "id": "block_counter",
+   "kind": "native-mod",
+   "name": "Block Counter",
+   "summary": "The blocks you broke, this session and in all",
+   "description": "Counts the blocks you break and shows them in a corner of the screen: this session's count, and a total kept between sessions.\n\n- The corner, the total line and whether the box shows at all can be set.\n- This session's count and the total can each be reset from its page.\n\n## On a phone\n\nNothing to press: install it, build, and break blocks. Options > Mods > Block Counter has its settings and the reset buttons.\n\n## Good to know\n\nIt counts the blocks you break in your own worlds and in a LAN or shared world you host (not a guest's, nor on someone else's server).\n\nMade for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "block_counter-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/block_counter-1.0.0.hnmod",
+      "size": 6591,
+      "sha256": "823ba72f4d26fe899905d2cdf81a2f44944d10bf3904302fdb098246b5b984b3"
+     }
+    }
+   ],
+   "name_vi": "Block Counter (Đếm khối)",
+   "summary_vi": "Số khối bạn đã phá, lần chơi này và tổng, ở góc màn hình",
+   "description_vi": "Đếm số khối bạn phá và hiện ở một góc màn hình: số của lần chơi này, và tổng được giữ qua các lần chơi.\n\n- Chỉnh được góc, dòng tổng, và có hiện ô hay không.\n- Số của lần chơi này và số tổng đều đặt lại được trong trang của mod.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài, build rồi phá khối. Tùy chọn > Mod > Block Counter có phần cài đặt và nút đặt lại.\n\n## Nên biết\n\nMod đếm khối bạn phá trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ (không đếm của khách, cũng không đếm trên máy chủ của người khác).\n\nLàm cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+  },
+  {
    "id": "block_debris",
    "kind": "native-mod",
    "name": "Block Debris",
@@ -661,6 +694,39 @@
    "description_vi": "Tiếng bước chân phong phú hơn, theo tinh thần Presence Footsteps: thêm các lớp âm thanh lên tiếng bước chân gốc của game.\n\n- **Gót và mũi chân** ở mỗi bước, nhanh hơn khi chạy.\n- **Giáp** kêu lách cách theo chất liệu, từ da tới netherite.\n- **Cây cỏ** xào xạc khi đi qua cỏ và lá, **lội nước** và chân ướt, và tiếng thịch khi tiếp đất.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Footsteps chỉnh âm lượng, và bật tắt tiếng giáp, tiếng cây cỏ và nước, cùng tiếng tiếp đất.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
   },
   {
+   "id": "fps_hud",
+   "kind": "native-mod",
+   "name": "FPS & CPS HUD",
+   "summary": "Frames a second, coloured by how smooth, and clicks a second",
+   "description": "Frames a second in a corner of the screen, green when smooth (50 and up), yellow from 30, red under it.\n\n- A second line with the 1% low and the slowest frame of the last seconds, if you want it.\n- Clicks a second (attack and use), for PvP, if you want it.\n- The corner and the box behind the text can be set.\n\n## On a phone\n\nNothing to press: install it and build. Options > Mods > FPS & CPS HUD has its settings.\n\nMade for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "fps_hud-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/fps_hud-1.0.0.hnmod",
+      "size": 5285,
+      "sha256": "bf35e056ea5d3eb0719578269eaf315f809be735973ca8e9d90a3f51b67113e0"
+     }
+    }
+   ],
+   "name_vi": "FPS & CPS HUD (Hiện FPS)",
+   "summary_vi": "FPS đổi màu theo độ mượt, FPS thấp và số lần bấm mỗi giây",
+   "description_vi": "Hiện số khung hình mỗi giây ở một góc màn hình, xanh khi mượt (từ 50), vàng từ 30, đỏ khi dưới 30.\n\n- Thêm dòng 1% thấp và khung hình chậm nhất mấy giây gần đây, nếu muốn.\n- Số lần bấm mỗi giây (đánh và dùng) cho PvP, nếu muốn.\n- Chỉnh được góc và nền sau chữ.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài rồi build. Tùy chọn > Mod > FPS & CPS HUD có phần cài đặt.\n\nLàm cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+  },
+  {
    "id": "freecam",
    "kind": "native-mod",
    "name": "Freecam",
@@ -821,10 +887,11 @@
    "id": "horizon_physics",
    "kind": "native-mod",
    "name": "Horizon Physics",
-   "summary": "PhysicsMod-style physics: crumbling blocks, ragdolls, collapsing trees, smoke, snow and waves",
-   "description": "PhysicsMod-style physics, written from scratch for Horizon:\n\n- **Crumbling blocks**: a broken block falls apart into pieces of its own texture that tumble, bounce and pile up.\n- **Collapsing**: cut a tree's trunk and it tips over; take a bridge's pillar and the bridge comes down.\n- **Mob ragdolls**, **item physics**, **explosions** that throw blocks, **smoke and fire**, **snow** that keeps footprints, **ropes** and **cloth capes**, and **water** with real waves.\n\n## On a phone\n\nA Physics Settings button on the Options screen opens its own screen, with a live picture of each category. A quick setup shows on the title screen the first time.\n\n## Good to know\n\nIt is heavy work for a phone: start with the light presets. Do not use it together with this edition's Physics or Block Debris. It needs the whole game built: a build with it takes 30 to 60 minutes.",
+   "summary": "PhysicsMod-style physics: crumbling blocks, ragdolls, falling trees",
+   "description": "PhysicsMod-style physics, written from scratch for Horizon:\n\n- **Crumbling blocks**: a broken block falls apart into pieces of its own texture that tumble, bounce and pile up.\n- **Collapsing**: cut a tree's trunk and it tips over; take a bridge's pillar and the bridge comes down.\n- **Mob ragdolls**, **item physics**, **explosions** that throw blocks, **smoke and fire**, **snow** that keeps footprints, **ropes** and **cloth capes**, and **water** with real waves.\n\n## On a phone\n\nA Physics Settings button on the Options screen opens its own screen, with a live picture of each category. A quick setup shows on the title screen the first time.\n\n## Good to know\n\nIt is heavy work for a phone: start with the light presets. While it is on, this edition's Physics, Block Debris and TreeFall leave it the blocks, the collapses and the trees, so nothing happens twice and a cut tree tips over. Horizon PE's 0.20.8 is tariksabanuz's 0.20.7 with a cape that hangs steady when the camera moves. It needs the whole game built: a build with it takes 30 to 60 minutes.",
    "authors": [
-    "tariksabanuz"
+    "tariksabanuz",
+    "Horizon PE"
    ],
    "license": "MIT",
    "source": "https://github.com/tariksabanuz/PhysicsModHorizon",
@@ -834,19 +901,19 @@
    ],
    "versions": [
     {
-     "version": "0.20.7",
+     "version": "0.20.8",
      "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/d9c83d7096b7ea5b83678da2efdfd6161f74997e",
      "game": "26.3",
      "file": {
-      "name": "horizon_physics-0.20.7.hnmod",
-      "url": "https://github.com/tariksabanuz/PhysicsModHorizon/releases/download/v4.8/horizon_physics-0.20.7.hnmod",
-      "size": 146852,
-      "sha256": "8eeba82ac0e7755298269fd328679473720a9894cfe10df5c8e3aaf88f59c34c"
+      "name": "horizon_physics-0.20.8.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/horizon_physics-0.20.8.hnmod",
+      "size": 148162,
+      "sha256": "866db82d5ded60fa0ccd8164306f01f81ac93ec97b7d3084bc3df795f88b7b1f"
      }
     }
    ],
    "summary_vi": "Vật lý kiểu PhysicsMod: khối vỡ vụn, ragdoll, cây đổ, khói, tuyết và sóng",
-   "description_vi": "Vật lý theo kiểu PhysicsMod, viết mới hoàn toàn cho Horizon:\n\n- **Khối vỡ vụn**: khối bị phá rã thành mảnh mang texture của chính nó, lộn nhào, nảy và chất đống.\n- **Sụp đổ**: chặt thân cây thì cây ngã; phá trụ cầu thì cầu sập.\n- **Ragdoll cho mob**, **vật lý vật phẩm**, **vụ nổ** hất tung khối, **khói và lửa**, **tuyết** in dấu chân, **dây** và **áo choàng vải**, và **nước** có sóng thật.\n\n## Trên điện thoại\n\nNút Physics Settings trên màn hình Tùy chọn mở màn hình riêng của mod, có hình minh họa trực tiếp cho từng mục. Lần đầu chạy, màn hình chính sẽ hiện phần thiết lập nhanh.\n\n## Nên biết\n\nMod rất nặng cho điện thoại: hãy bắt đầu với các mức nhẹ. Không nên dùng chung với Physics hoặc Block Debris của bản này. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+   "description_vi": "Vật lý theo kiểu PhysicsMod, viết mới hoàn toàn cho Horizon:\n\n- **Khối vỡ vụn**: khối bị phá rã thành mảnh mang texture của chính nó, lộn nhào, nảy và chất đống.\n- **Sụp đổ**: chặt thân cây thì cây ngã; phá trụ cầu thì cầu sập.\n- **Ragdoll cho mob**, **vật lý vật phẩm**, **vụ nổ** hất tung khối, **khói và lửa**, **tuyết** in dấu chân, **dây** và **áo choàng vải**, và **nước** có sóng thật.\n\n## Trên điện thoại\n\nNút Physics Settings trên màn hình Tùy chọn mở màn hình riêng của mod, có hình minh họa trực tiếp cho từng mục. Lần đầu chạy, màn hình chính sẽ hiện phần thiết lập nhanh.\n\n## Nên biết\n\nMod rất nặng cho điện thoại: hãy bắt đầu với các mức nhẹ. Khi mod đang bật, Physics, Block Debris và TreeFall của bản này nhường lại phần khối vỡ, sụp đổ và chặt cây cho nó, nên không có gì xảy ra hai lần và cây bị chặt sẽ ngã xuống. Bản 0.20.8 của Horizon PE là bản 0.20.7 của tariksabanuz, sửa áo choàng không còn giật loạn khi camera di chuyển. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
   },
   {
    "id": "inventory_profiles",
@@ -1036,6 +1103,40 @@
    "description_vi": "Cho thấy chỗ quái vật có thể xuất hiện, như các mod Java Light Overlay và MiniHUD:\n\n- **Đỏ**: quái vật có thể xuất hiện bất cứ lúc nào (hang động, dưới mái che).\n- **Vàng**: vào ban đêm hoặc khi có bão.\n- Dấu chéo trên khối, mức sáng bằng số (0 đến 15), hoặc cả hai.\n\n## Trên điện thoại\n\nPhím của mod (F7) bật tắt nó, và có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Light Overlay chỉnh bán kính quét quanh bạn (8 đến 20 khối) và mức sáng nào được tính là tối."
   },
   {
+   "id": "liteminer",
+   "kind": "native-mod",
+   "name": "LiteMiner",
+   "summary": "Press K and mine: the vein, a tunnel, a staircase or a 3x3 goes",
+   "description": "Vein mining with shapes, after Liteminer by Kaf: turn it on, break one block and the rest of the shape goes with it, through the game's own breaking (tool wear, drops, experience).\n\n- Five shapes: Shapeless (the whole vein), Small Tunnel, Staircase Up, Staircase Down and 3x3.\n- The blocks that would go are outlined, and a line by the crosshair says the shape and how many.\n- Drops can come together at the block you broke; a block limit, tool protection, hunger cost and lists of blocks and tools are in its configuration (/liteminer).\n\n## On a phone\n\nAdd custom touch buttons for the K key and for Scroll Up and Scroll Down. Press K to turn it on (press again to turn it off), then Scroll Up or Down to change the shape while it is on, and break a block.\n\n## Good to know\n\nIt changes the world itself, so it works in your own worlds and in a LAN or shared world you host. Ported to this edition from bartekchomik26-dotcom's LiteMiner for Horizon, MIT licence.",
+   "authors": [
+    "bartekchomik26-dotcom",
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/bartekchomik26-dotcom/Liteminer-rust",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "liteminer-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/liteminer-1.0.0.hnmod",
+      "size": 30637,
+      "sha256": "18a884dec31d28ba9890324eea9373fec1a1c3e1c416072015ea62d9e7d017ec"
+     }
+    }
+   ],
+   "name_vi": "LiteMiner (Đào theo hình)",
+   "summary_vi": "Bấm K rồi đào: cả mạch, đường hầm, cầu thang hoặc 3x3 đi theo",
+   "description_vi": "Đào hàng loạt theo hình dạng, dựa trên Liteminer của Kaf: bật mod, phá một khối và các khối còn lại trong hình bị phá theo, qua cơ chế phá khối của chính game (công cụ bị mòn, đồ rơi, kinh nghiệm).\n\n- Năm kiểu: Shapeless (cả mạch), Small Tunnel (đường hầm nhỏ), Staircase Up (cầu thang lên), Staircase Down (cầu thang xuống) và 3x3.\n- Các khối sẽ bị phá được viền sáng, cạnh tâm ngắm có dòng ghi kiểu đào và số khối.\n- Đồ rơi có thể gom về khối bạn đào; giới hạn số khối, bảo vệ công cụ, tốn đói và danh sách khối, công cụ nằm trong phần cấu hình (/liteminer).\n\n## Trên điện thoại\n\nThêm nút cảm ứng tùy chỉnh cho phím K và cho Scroll Up, Scroll Down. Bấm K để bật (bấm lại để tắt), khi đang bật thì Scroll Up hoặc Down để đổi kiểu đào, rồi phá khối.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Port cho bản này từ LiteMiner for Horizon của bartekchomik26-dotcom, giấy phép MIT."
+  },
+  {
    "id": "lively_hands",
    "kind": "native-mod",
    "name": "Lively Hands",
@@ -1099,6 +1200,39 @@
    "description_vi": "Thứ dưới tâm ngắm của bạn, ở phía trên màn hình trong một khung chú thích kiểu gốc: biểu tượng khối, tên và mod của nó; tên và máu của mob hay người chơi; và, nếu bật, công cụ mà khối cần (màu xanh khi công cụ trên tay dùng được).\n\n## Trên điện thoại\n\nTùy chọn > Mod > LookAt có phần cài đặt: góc hiển thị, kích thước (100% đến 200%) và dòng công cụ. Khi mở màn hình gỡ lỗi, khung sẽ tự tránh sang chỗ khác."
   },
   {
+   "id": "low_health_alert",
+   "kind": "native-mod",
+   "name": "Low Health Alert",
+   "summary": "Red edges and a heartbeat when your health runs low",
+   "description": "Warns you when your health runs low: the edges of the screen pulse red, faster the lower it gets, and when it first drops a line in the action bar and a heartbeat sound say so.\n\n- The level it warns at: 2, 3, 4, 5 or 6 hearts or less (3 to start with).\n- The red edges, the heartbeat, and a heartbeat that keeps beating while health stays low can each be turned on or off.\n- Quiet in creative and spectator.\n\n## On a phone\n\nNothing to press: install it and build. Options > Mods > Low Health Alert sets the level and the sound.\n\nMade for this edition's HNMod channel (Horizon PE), MIT licence.",
+   "authors": [
+    "Horizon PE"
+   ],
+   "license": "MIT",
+   "source": "https://github.com/vetcuongje-boop/horizon-pocket-edition-ios",
+   "tags": [
+    "native",
+    "rust",
+    "hnmod"
+   ],
+   "versions": [
+    {
+     "version": "1.0.0",
+     "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
+     "game": "26.3",
+     "file": {
+      "name": "low_health_alert-1.0.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/low_health_alert-1.0.0.hnmod",
+      "size": 6588,
+      "sha256": "01c3829fe0b1e485daaf307fd028077e890bc623b447433ca5dd4b602b2f348a"
+     }
+    }
+   ],
+   "name_vi": "Low Health Alert (Cảnh báo máu thấp)",
+   "summary_vi": "Viền đỏ nhấp nháy và tiếng tim đập khi máu thấp",
+   "description_vi": "Báo khi máu bạn xuống thấp: viền màn hình nhấp nháy đỏ, càng ít máu càng nhanh, và lúc vừa tụt xuống có dòng nhắc trên thanh hành động kèm tiếng tim đập.\n\n- Mức báo: từ 2, 3, 4, 5 hoặc 6 tim trở xuống (mặc định 3 tim).\n- Viền đỏ, tiếng tim đập, và tim đập liên tục khi máu vẫn thấp đều bật tắt riêng được.\n- Im lặng ở chế độ sáng tạo và khán giả.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài rồi build. Tùy chọn > Mod > Low Health Alert chỉnh mức báo và âm thanh.\n\nLàm cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+  },
+  {
    "id": "mod_menu",
    "kind": "native-mod",
    "name": "Mod Menu",
@@ -1134,7 +1268,7 @@
    "kind": "native-mod",
    "name": "Physics",
    "summary": "Blocks shatter into pieces, items roll, structures collapse",
-   "description": "A port of the Physics Mod's destructible, dynamic world.\n\n- **Broken blocks** shatter into falling pieces that pile up.\n- **Water** lifts and pushes the pieces with buoyancy and currents.\n- **Dropped items** roll and bounce when they land.\n- **Structures** collapse when what holds them up is taken away.\n\n## On a phone\n\nOptions > Mods > Physics turns each part on or off and sets how many pieces there may be: fewer are lighter work for an older phone.\n\n## Good to know\n\nDo not use it together with Horizon Physics or Block Debris, which do some of the same: blocks would break twice.\n\nMade for this edition (Horizon PE), MIT licence.",
+   "description": "A port of the Physics Mod's destructible, dynamic world.\n\n- **Broken blocks** shatter into falling pieces that pile up.\n- **Water** lifts and pushes the pieces with buoyancy and currents.\n- **Dropped items** roll and bounce when they land.\n- **Structures** collapse when what holds them up is taken away: a bridge without its pillar, a tree with its trunk cut. The fallen blocks leave the world as if broken (their drops fall, in survival); natural ground (stone, dirt, sand) holds up what stands on it.\n\n## On a phone\n\nOptions > Mods > Physics turns each part on or off and sets how many pieces there may be: fewer are lighter work for an older phone.\n\n## Good to know\n\nThe collapse works in your own worlds and in a LAN or shared world you host. When a build has Horizon Physics and it is on, this mod leaves the blocks, the collapses and the items to it, so nothing happens twice.\n\nMade for this edition (Horizon PE), MIT licence.",
    "authors": [
     "Horizon PE"
    ],
@@ -1146,20 +1280,20 @@
    ],
    "versions": [
     {
-     "version": "1.0.0",
+     "version": "1.1.0",
      "api": "native-1/95e01bd23b7b6390cfb97f0662d1dedc16dc7fd1/e59da9094f0c2fdda6c627fe9eff22dec6a906f0",
      "game": "26.3",
      "file": {
-      "name": "physics-1.0.0.hnmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/physics-1.0.0.hnmod",
-      "size": 11346,
-      "sha256": "e8c1ee323d7aa792258bd9f4fc2535742dad28eaf6d6b6a194402dd2dd567820"
+      "name": "physics-1.1.0.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/physics-1.1.0.hnmod",
+      "size": 12390,
+      "sha256": "bb80de64ff4adeabb0184367c203e0fb23eadb1adaf3b368d48586e8af40d8e9"
      }
     }
    ],
    "name_vi": "Physics (Vật lý)",
    "summary_vi": "Khối vỡ thành mảnh, vật phẩm lăn, công trình sụp đổ",
-   "description_vi": "Bản chuyển thế giới có thể phá hủy, chuyển động của Physics Mod.\n\n- **Khối bị phá** vỡ thành những mảnh rơi xuống và chất đống.\n- **Nước** nâng và đẩy các mảnh bằng lực nổi và dòng chảy.\n- **Vật phẩm rơi** lăn và nảy khi chạm đất.\n- **Công trình** sụp đổ khi phần đỡ bị lấy đi.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Physics bật tắt từng phần và chỉnh số mảnh tối đa: ít hơn thì nhẹ hơn cho điện thoại cũ.\n\n## Nên biết\n\nKhông nên dùng chung với Horizon Physics hoặc Block Debris, vì chúng làm một phần việc giống nhau: khối sẽ vỡ hai lần.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+   "description_vi": "Bản chuyển thế giới có thể phá hủy, chuyển động của Physics Mod.\n\n- **Khối bị phá** vỡ thành những mảnh rơi xuống và chất đống.\n- **Nước** nâng và đẩy các mảnh bằng lực nổi và dòng chảy.\n- **Vật phẩm rơi** lăn và nảy khi chạm đất.\n- **Công trình** sụp đổ khi phần đỡ bị lấy đi: cầu mất trụ, cây bị chặt thân. Các khối rơi bị lấy khỏi thế giới như khi bị phá (ở chế độ sinh tồn thì rơi đồ); nền tự nhiên (đá, đất, cát) giữ những gì đứng trên nó.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Physics bật tắt từng phần và chỉnh số mảnh tối đa: ít hơn thì nhẹ hơn cho điện thoại cũ.\n\n## Nên biết\n\nSụp đổ chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Khi bản build có Horizon Physics và mod đó đang bật, mod này nhường phần khối vỡ, sụp đổ và vật phẩm cho nó, nên không có gì xảy ra hai lần.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
   },
   {
    "id": "rarity_borders",
@@ -1476,10 +1610,11 @@
    "id": "toggle_sprint",
    "kind": "native-mod",
    "name": "Toggle Sprint",
-   "summary": "1:1 Better Sprinting & Lunar ToggleSprint HUD for Horizon: toggle sprint/sneak with [Sprinting (Toggled)] / [Key Held] / [Flying] status HUD and Creative Fly Speed Boost (1x-4x).",
-   "description": "Toggle sprint and toggle sneak, as Better Sprinting and the Lunar or Badlion ToggleSprint do:\n\n- **Toggle** sprinting and sneaking without holding a key; sneaking pauses while an inventory is open.\n- **A status line** in a corner: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding or Riding.\n- **Creative flight boost**: fly 1 to 4 times faster while sprinting.\n\n## On a phone\n\nIts keys (V to sprint, C to sneak) can go on touch buttons of your own: add one in the layout editor (H > Controls) and give it the key. Options > Mods > Toggle Sprint sets the corner, the box, the colour and the flight boost.\n\n## Good to know\n\nIt needs the whole game built: a build with it takes 30 to 60 minutes, not about 5.",
+   "summary": "Sprint and sneak without holding a key, with a status line",
+   "description": "Toggle sprint and toggle sneak, as Better Sprinting and the Lunar or Badlion ToggleSprint do:\n\n- **Toggle** sprinting and sneaking without holding a key; sneaking pauses while an inventory is open.\n- **A status line** in a corner: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding or Riding.\n- **Creative flight boost**: fly 1 to 4 times faster while sprinting.\n\n## On a phone\n\nIts keys (V to sprint, C to sneak) can go on touch buttons of your own: add one in the layout editor (H > Controls) and give it the key. Options > Mods > Toggle Sprint sets the corner, the box, the colour and the flight boost.\n\n## Good to know\n\nSprinting is not toggled on to start with: press V (or the button you gave it) to turn it on. Horizon PE's 1.0.1 also leaves the touch controls' own sneak and sprint alone. It needs the whole game built: a build with it takes 30 to 60 minutes, not about 5.",
    "authors": [
-    "CayMac97"
+    "CayMac",
+    "Horizon PE"
    ],
    "license": "MIT",
    "source": "https://github.com/CayMac97/toggle-sprint",
@@ -1489,19 +1624,19 @@
    ],
    "versions": [
     {
-     "version": "1.0.0",
+     "version": "1.0.1",
      "api": "native-1/ba6344a59cb9e755b730dcf02285fc0d33b97d3c/3f99a5c60dfa311cc365524c44ae2fd799bfa1de",
      "game": "26.3",
      "file": {
-      "name": "toggle_sprint-1.0.0.hnmod",
-      "url": "https://github.com/CayMac97/toggle-sprint/releases/download/v1.0.0/toggle_sprint-1.0.0.hnmod",
-      "size": 7377,
-      "sha256": "b2a4190f9c19adbceae4a639342b7630bfc3047339eabf57673b7807db5edc6a"
+      "name": "toggle_sprint-1.0.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/toggle_sprint-1.0.1.hnmod",
+      "size": 8696,
+      "sha256": "ddba48998ca6833f5b3d64d0e02474f4e562587079d6ab1a3994a300fe0b7504"
      }
     }
    ],
    "summary_vi": "Bật tắt chạy nhanh và ngồi, kèm dòng trạng thái và tăng tốc bay",
-   "description_vi": "Bật tắt chạy nhanh và ngồi, như Better Sprinting và ToggleSprint của Lunar hay Badlion:\n\n- **Bật tắt** chạy nhanh và ngồi mà không cần giữ phím; ngồi tạm dừng khi mở túi đồ.\n- **Dòng trạng thái** ở một góc: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding hoặc Riding.\n- **Tăng tốc bay ở chế độ sáng tạo**: bay nhanh gấp 1 đến 4 lần khi chạy nhanh.\n\n## Trên điện thoại\n\nCác phím của mod (V chạy nhanh, C ngồi) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Toggle Sprint chọn góc, khung nền, màu chữ và mức tăng tốc bay.\n\n## Nên biết\n\nCần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+   "description_vi": "Bật tắt chạy nhanh và ngồi, như Better Sprinting và ToggleSprint của Lunar hay Badlion:\n\n- **Bật tắt** chạy nhanh và ngồi mà không cần giữ phím; ngồi tạm dừng khi mở túi đồ.\n- **Dòng trạng thái** ở một góc: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding hoặc Riding.\n- **Tăng tốc bay ở chế độ sáng tạo**: bay nhanh gấp 1 đến 4 lần khi chạy nhanh.\n\n## Trên điện thoại\n\nCác phím của mod (V chạy nhanh, C ngồi) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Toggle Sprint chọn góc, khung nền, màu chữ và mức tăng tốc bay.\n\n## Nên biết\n\nChạy nhanh không còn tự bật sẵn: bấm V (hoặc nút bạn đã gán) để bật. Bản 1.0.1 của Horizon PE cũng không còn chặn nút ngồi và chạy nhanh của điều khiển cảm ứng. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
   },
   {
    "id": "treefall",

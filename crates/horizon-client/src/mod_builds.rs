@@ -124,6 +124,9 @@ pub struct Older {
     /// It needs the whole game compiled with it ([`FULL_MINUTES`]), not the 5-minute build: a
     /// build with it is that long, whatever else it has.
     pub full: bool,
+    /// Horizon PE: listed in the Catalog's own HNMod channel (older-mods.json's
+    /// `"channel": "hnmod"`: the .hnmod mods made for this edition), not under Older.
+    pub hnmod: bool,
 }
 
 fn older_in(text: &str) -> std::collections::BTreeMap<String, Older> {
@@ -138,8 +141,9 @@ fn older_in(text: &str) -> std::collections::BTreeMap<String, Older> {
             let version = m["version"].as_str()?;
             names_a_mod(id, version).then(|| {
                 let full = m["route"].as_str() == Some("full");
+                let hnmod = m["channel"].as_str() == Some(HNMOD_CHANNEL);
                 let version = version.to_owned();
-                (id.clone(), Older { version, full })
+                (id.clone(), Older { version, full, hnmod })
             })
         })
         .collect()
@@ -498,6 +502,11 @@ pub const FULL_MINUTES: &str = "30 to 60";
 /// ([`USUAL_MINUTES`], [`FULL_MINUTES`]; a test keeps them the same).
 pub const OLDER_TAG: &str = "OLDER · 5 MIN";
 pub const OLDER_FULL_TAG: &str = "OLDER · 30-60 MIN";
+/// Horizon PE: the same for a mod of the HNMod channel ([`Older::hnmod`]).
+pub const HNMOD_TAG: &str = "HNMOD · 5 MIN";
+pub const HNMOD_FULL_TAG: &str = "HNMOD · 30-60 MIN";
+/// Horizon PE: older-mods.json's `channel` of the Catalog's HNMod channel.
+pub const HNMOD_CHANNEL: &str = "hnmod";
 
 /// What the Mods page says while a build waits its turn, `minutes` after it was asked for.
 /// GitHub lends a few machines at a time, so a build waits while other players' are made: said
@@ -1011,6 +1020,30 @@ mod tests {
         assert_eq!(read["projects"][0]["name"], "Â");
         assert_eq!(read["projects"][0]["summary"], "S");
         assert_eq!(in_vietnamese("not json".into()), "not json");
+    }
+
+    /// Horizon PE: the Catalog's HNMod channel lists the .hnmod mods made for this edition, each
+    /// with its file kept here and the channel's tag in the catalog, and nothing else.
+    #[test]
+    fn the_hnmod_channel_lists_this_editions_hnmods() {
+        let channel: std::collections::BTreeSet<&str> = older()
+            .iter()
+            .filter(|(_, m)| m.hnmod)
+            .map(|(id, _)| id.as_str())
+            .collect();
+        let expected = ["block_counter", "fps_hud", "liteminer", "low_health_alert"];
+        assert_eq!(channel, expected.into_iter().collect());
+        let index = horizon_mod_package::index::Index::parse(&older_catalog()).unwrap();
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        for p in &index.projects {
+            let tagged = p.tags.iter().any(|t| t == HNMOD_CHANNEL);
+            assert_eq!(tagged, channel.contains(p.id.as_str()), "{}", p.id);
+            if tagged {
+                let file = root.join("packaging/ios/older-bundles").join(&p.versions[0].file.name);
+                assert!(file.is_file(), "{}", file.display());
+            }
+        }
+        assert!(HNMOD_TAG.starts_with("HNMOD · ") && HNMOD_FULL_TAG.ends_with("30-60 MIN"));
     }
 
     /// Horizon PE: a file this repository keeps is downloaded from the repository the app was

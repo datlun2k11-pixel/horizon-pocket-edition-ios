@@ -100,6 +100,25 @@ IN_REPO = {
                       ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     'vein_miner': ('Vein Miner', 'Sneak and break an ore: the whole vein goes', ['Horizon PE'], 'MIT',
                    'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    # Horizon PE (2026-12-05): older-format mods of other authors, fixed here (native-mods/<id>):
+    # Horizon Physics 0.20.8 (its cape held by the player, not last frame's camera; it tells the
+    # edition's Physics, Block Debris and TreeFall it is at work) and Toggle Sprint 1.0.1 (not
+    # toggled on to start with, and it lets go only of the keys it held).
+    'horizon_physics': ('Horizon Physics', 'PhysicsMod-style physics: crumbling blocks, ragdolls, falling trees',
+                        ['tariksabanuz', 'Horizon PE'], 'MIT', 'https://github.com/tariksabanuz/PhysicsModHorizon'),
+    'toggle_sprint': ('Toggle Sprint', 'Sprint and sneak without holding a key, with a status line',
+                      ['CayMac', 'Horizon PE'], 'MIT', 'https://github.com/CayMac97/toggle-sprint'),
+    # Horizon PE: the HNMod channel (packaging/ios/older-mods.json's `"channel": "hnmod"`): the
+    # .hnmod mods made or ported for this edition, under a Catalog filter of their own.
+    'liteminer': ('LiteMiner', 'Press K and mine: the vein, a tunnel, a staircase or a 3x3 goes',
+                  ['bartekchomik26-dotcom', 'Horizon PE'], 'MIT',
+                  'https://github.com/bartekchomik26-dotcom/Liteminer-rust'),
+    'block_counter': ('Block Counter', 'The blocks you broke, this session and in all', ['Horizon PE'], 'MIT',
+                      'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'low_health_alert': ('Low Health Alert', 'Red edges and a heartbeat when your health runs low',
+                         ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'fps_hud': ('FPS & CPS HUD', 'Frames a second, coloured by how smooth, and clicks a second',
+                ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
 }
 
 # Horizon PE: a mod the registry names by its repository, by the name its README gives it.
@@ -210,7 +229,7 @@ def main():
             'description': described[mod].strip(),
             'authors': authors, 'license': licence, 'source': source,
             # Horizon PE: what the Catalog's search finds each by, beside its words.
-            'tags': ['native', 'rust'],
+            'tags': ['native', 'rust'] + (['hnmod'] if want.get('channel') == 'hnmod' else []),
             'versions': [{'version': version, 'api': api, 'game': GAME, 'file': file}],
         }
         for field in ('name', 'summary', 'description'):

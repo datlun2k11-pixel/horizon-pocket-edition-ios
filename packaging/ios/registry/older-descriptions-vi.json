@@ -20,6 +20,11 @@
   "summary": "Tìm quần xã gần nhất mà bạn chọn",
   "description": "Chế tạo La bàn quần xã, chọn một quần xã và đi theo kim để tới nơi gần nhất có quần xã đó.\n\n- **La bàn**: chế tạo giống la bàn thường với thêm nguyên liệu; dùng nó để mở danh sách mọi quần xã.\n- **Tìm kiếm**: lan dần từ chỗ bạn đứng, mỗi tick một ít để game không bị giật, và báo đã tìm tới đâu.\n- **Đường đi**: kim chỉ về nơi tìm thấy, và một dòng ở góc màn hình (hoặc thanh thông báo) cho biết quần xã, khoảng cách và hướng.\n\n## Trên điện thoại\n\nCầm la bàn và chạm Dùng để chọn quần xã. Tùy chọn > Mod > BiomeCompass chỉnh bán kính tìm kiếm, khoảng cách lấy mẫu, độ cao tìm kiếm (cả hang động), chỗ hiện dòng thông tin, và lệnh dịch chuyển tới đó (`/biomecompass tp`) có chỉ dành cho quản trị viên hay không.\n\n## Nên biết\n\nViệc tìm kiếm chạy trong phần thế giới của trò chơi, nên trên máy chủ của người khác chỉ chạy khi máy chủ đó cũng có mod."
  },
+ "block_counter": {
+  "name": "Block Counter (Đếm khối)",
+  "summary": "Số khối bạn đã phá, lần chơi này và tổng, ở góc màn hình",
+  "description": "Đếm số khối bạn phá và hiện ở một góc màn hình: số của lần chơi này, và tổng được giữ qua các lần chơi.\n\n- Chỉnh được góc, dòng tổng, và có hiện ô hay không.\n- Số của lần chơi này và số tổng đều đặt lại được trong trang của mod.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài, build rồi phá khối. Tùy chọn > Mod > Block Counter có phần cài đặt và nút đặt lại.\n\n## Nên biết\n\nMod đếm khối bạn phá trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ (không đếm của khách, cũng không đếm trên máy chủ của người khác).\n\nLàm cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+ },
  "block_debris": {
   "name": "Block Debris (Mảnh vỡ khối)",
   "summary": "Khối bị phá vỡ tung thành những mảnh nhỏ của chính nó",
@@ -91,6 +96,11 @@
   "summary": "Tiếng bước chân sống động: gót và mũi chân, giáp, cây cỏ, nước",
   "description": "Tiếng bước chân phong phú hơn, theo tinh thần Presence Footsteps: thêm các lớp âm thanh lên tiếng bước chân gốc của game.\n\n- **Gót và mũi chân** ở mỗi bước, nhanh hơn khi chạy.\n- **Giáp** kêu lách cách theo chất liệu, từ da tới netherite.\n- **Cây cỏ** xào xạc khi đi qua cỏ và lá, **lội nước** và chân ướt, và tiếng thịch khi tiếp đất.\n\n## Trên điện thoại\n\nMod tự chạy. Tùy chọn > Mod > Footsteps chỉnh âm lượng, và bật tắt tiếng giáp, tiếng cây cỏ và nước, cùng tiếng tiếp đất.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
  },
+ "fps_hud": {
+  "name": "FPS & CPS HUD (Hiện FPS)",
+  "summary": "FPS đổi màu theo độ mượt, FPS thấp và số lần bấm mỗi giây",
+  "description": "Hiện số khung hình mỗi giây ở một góc màn hình, xanh khi mượt (từ 50), vàng từ 30, đỏ khi dưới 30.\n\n- Thêm dòng 1% thấp và khung hình chậm nhất mấy giây gần đây, nếu muốn.\n- Số lần bấm mỗi giây (đánh và dùng) cho PvP, nếu muốn.\n- Chỉnh được góc và nền sau chữ.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài rồi build. Tùy chọn > Mod > FPS & CPS HUD có phần cài đặt.\n\nLàm cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+ },
  "freecam": {
   "name": "Freecam (Camera tự do)",
   "summary": "Camera rời khỏi nhân vật và bay tự do",
@@ -115,7 +125,7 @@
  },
  "horizon_physics": {
   "summary": "Vật lý kiểu PhysicsMod: khối vỡ vụn, ragdoll, cây đổ, khói, tuyết và sóng",
-  "description": "Vật lý theo kiểu PhysicsMod, viết mới hoàn toàn cho Horizon:\n\n- **Khối vỡ vụn**: khối bị phá rã thành mảnh mang texture của chính nó, lộn nhào, nảy và chất đống.\n- **Sụp đổ**: chặt thân cây thì cây ngã; phá trụ cầu thì cầu sập.\n- **Ragdoll cho mob**, **vật lý vật phẩm**, **vụ nổ** hất tung khối, **khói và lửa**, **tuyết** in dấu chân, **dây** và **áo choàng vải**, và **nước** có sóng thật.\n\n## Trên điện thoại\n\nNút Physics Settings trên màn hình Tùy chọn mở màn hình riêng của mod, có hình minh họa trực tiếp cho từng mục. Lần đầu chạy, màn hình chính sẽ hiện phần thiết lập nhanh.\n\n## Nên biết\n\nMod rất nặng cho điện thoại: hãy bắt đầu với các mức nhẹ. Không nên dùng chung với Physics hoặc Block Debris của bản này. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+  "description": "Vật lý theo kiểu PhysicsMod, viết mới hoàn toàn cho Horizon:\n\n- **Khối vỡ vụn**: khối bị phá rã thành mảnh mang texture của chính nó, lộn nhào, nảy và chất đống.\n- **Sụp đổ**: chặt thân cây thì cây ngã; phá trụ cầu thì cầu sập.\n- **Ragdoll cho mob**, **vật lý vật phẩm**, **vụ nổ** hất tung khối, **khói và lửa**, **tuyết** in dấu chân, **dây** và **áo choàng vải**, và **nước** có sóng thật.\n\n## Trên điện thoại\n\nNút Physics Settings trên màn hình Tùy chọn mở màn hình riêng của mod, có hình minh họa trực tiếp cho từng mục. Lần đầu chạy, màn hình chính sẽ hiện phần thiết lập nhanh.\n\n## Nên biết\n\nMod rất nặng cho điện thoại: hãy bắt đầu với các mức nhẹ. Khi mod đang bật, Physics, Block Debris và TreeFall của bản này nhường lại phần khối vỡ, sụp đổ và chặt cây cho nó, nên không có gì xảy ra hai lần và cây bị chặt sẽ ngã xuống. Bản 0.20.8 của Horizon PE là bản 0.20.7 của tariksabanuz, sửa áo choàng không còn giật loạn khi camera di chuyển. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
  },
  "inventory_profiles": {
   "summary": "Sắp xếp túi đồ, tự bổ sung chồng hết và bảo vệ công cụ sắp hỏng",
@@ -141,6 +151,11 @@
   "summary": "Chỗ mob có thể xuất hiện, hoặc mức sáng của từng khối (F7)",
   "description": "Cho thấy chỗ quái vật có thể xuất hiện, như các mod Java Light Overlay và MiniHUD:\n\n- **Đỏ**: quái vật có thể xuất hiện bất cứ lúc nào (hang động, dưới mái che).\n- **Vàng**: vào ban đêm hoặc khi có bão.\n- Dấu chéo trên khối, mức sáng bằng số (0 đến 15), hoặc cả hai.\n\n## Trên điện thoại\n\nPhím của mod (F7) bật tắt nó, và có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Light Overlay chỉnh bán kính quét quanh bạn (8 đến 20 khối) và mức sáng nào được tính là tối."
  },
+ "liteminer": {
+  "name": "LiteMiner (Đào theo hình)",
+  "summary": "Bấm K rồi đào: cả mạch, đường hầm, cầu thang hoặc 3x3 đi theo",
+  "description": "Đào hàng loạt theo hình dạng, dựa trên Liteminer của Kaf: bật mod, phá một khối và các khối còn lại trong hình bị phá theo, qua cơ chế phá khối của chính game (công cụ bị mòn, đồ rơi, kinh nghiệm).\n\n- Năm kiểu: Shapeless (cả mạch), Small Tunnel (đường hầm nhỏ), Staircase Up (cầu thang lên), Staircase Down (cầu thang xuống) và 3x3.\n- Các khối sẽ bị phá được viền sáng, cạnh tâm ngắm có dòng ghi kiểu đào và số khối.\n- Đồ rơi có thể gom về khối bạn đào; giới hạn số khối, bảo vệ công cụ, tốn đói và danh sách khối, công cụ nằm trong phần cấu hình (/liteminer).\n\n## Trên điện thoại\n\nThêm nút cảm ứng tùy chỉnh cho phím K và cho Scroll Up, Scroll Down. Bấm K để bật (bấm lại để tắt), khi đang bật thì Scroll Up hoặc Down để đổi kiểu đào, rồi phá khối.\n\n## Nên biết\n\nMod này thay đổi chính thế giới, nên chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Port cho bản này từ LiteMiner for Horizon của bartekchomik26-dotcom, giấy phép MIT."
+ },
  "lively_hands": {
   "name": "Lively Hands (Đôi tay sống động)",
   "summary": "Tay ở góc nhìn thứ nhất đung đưa, nhún và đấm",
@@ -150,6 +165,11 @@
   "summary": "Khối dưới tâm ngắm, hiện như chú thích gốc của game",
   "description": "Thứ dưới tâm ngắm của bạn, ở phía trên màn hình trong một khung chú thích kiểu gốc: biểu tượng khối, tên và mod của nó; tên và máu của mob hay người chơi; và, nếu bật, công cụ mà khối cần (màu xanh khi công cụ trên tay dùng được).\n\n## Trên điện thoại\n\nTùy chọn > Mod > LookAt có phần cài đặt: góc hiển thị, kích thước (100% đến 200%) và dòng công cụ. Khi mở màn hình gỡ lỗi, khung sẽ tự tránh sang chỗ khác."
  },
+ "low_health_alert": {
+  "name": "Low Health Alert (Cảnh báo máu thấp)",
+  "summary": "Viền đỏ nhấp nháy và tiếng tim đập khi máu thấp",
+  "description": "Báo khi máu bạn xuống thấp: viền màn hình nhấp nháy đỏ, càng ít máu càng nhanh, và lúc vừa tụt xuống có dòng nhắc trên thanh hành động kèm tiếng tim đập.\n\n- Mức báo: từ 2, 3, 4, 5 hoặc 6 tim trở xuống (mặc định 3 tim).\n- Viền đỏ, tiếng tim đập, và tim đập liên tục khi máu vẫn thấp đều bật tắt riêng được.\n- Im lặng ở chế độ sáng tạo và khán giả.\n\n## Trên điện thoại\n\nKhông cần bấm gì: cài rồi build. Tùy chọn > Mod > Low Health Alert chỉnh mức báo và âm thanh.\n\nLàm cho kênh HNMod của bản này (Horizon PE), giấy phép MIT."
+ },
  "mod_menu": {
   "summary": "Xem các mod đã cài và mở nhanh cài đặt của từng mod",
   "description": "Mod Menu như trên Java: danh sách mọi mod bạn có, kèm tìm kiếm và bộ lọc, và cài đặt của từng mod chỉ cách một lần chạm.\n\n- Nút **Mods** trên màn hình chính, trong hàng biểu tượng sau nút Trợ năng.\n- Phiên bản, loại (native hay nội dung), mô tả và lỗi của từng mod, với nút **Bật/Tắt** và **Cài đặt**.\n- **Mở thư mục Mod** và **Xong** ở dưới cùng.\n\n## Trên điện thoại\n\nChạm nút ba gạch trên màn hình chính. Tùy chọn > Mod vẫn chạy như cũ; đây là một lối khác tới cùng các cài đặt đó.\n\n## Nên biết\n\nCần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
@@ -157,7 +177,7 @@
  "physics": {
   "name": "Physics (Vật lý)",
   "summary": "Khối vỡ thành mảnh, vật phẩm lăn, công trình sụp đổ",
-  "description": "Bản chuyển thế giới có thể phá hủy, chuyển động của Physics Mod.\n\n- **Khối bị phá** vỡ thành những mảnh rơi xuống và chất đống.\n- **Nước** nâng và đẩy các mảnh bằng lực nổi và dòng chảy.\n- **Vật phẩm rơi** lăn và nảy khi chạm đất.\n- **Công trình** sụp đổ khi phần đỡ bị lấy đi.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Physics bật tắt từng phần và chỉnh số mảnh tối đa: ít hơn thì nhẹ hơn cho điện thoại cũ.\n\n## Nên biết\n\nKhông nên dùng chung với Horizon Physics hoặc Block Debris, vì chúng làm một phần việc giống nhau: khối sẽ vỡ hai lần.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
+  "description": "Bản chuyển thế giới có thể phá hủy, chuyển động của Physics Mod.\n\n- **Khối bị phá** vỡ thành những mảnh rơi xuống và chất đống.\n- **Nước** nâng và đẩy các mảnh bằng lực nổi và dòng chảy.\n- **Vật phẩm rơi** lăn và nảy khi chạm đất.\n- **Công trình** sụp đổ khi phần đỡ bị lấy đi: cầu mất trụ, cây bị chặt thân. Các khối rơi bị lấy khỏi thế giới như khi bị phá (ở chế độ sinh tồn thì rơi đồ); nền tự nhiên (đá, đất, cát) giữ những gì đứng trên nó.\n\n## Trên điện thoại\n\nTùy chọn > Mod > Physics bật tắt từng phần và chỉnh số mảnh tối đa: ít hơn thì nhẹ hơn cho điện thoại cũ.\n\n## Nên biết\n\nSụp đổ chạy trong thế giới của bạn và thế giới LAN hoặc thế giới chung do bạn làm chủ. Khi bản build có Horizon Physics và mod đó đang bật, mod này nhường phần khối vỡ, sụp đổ và vật phẩm cho nó, nên không có gì xảy ra hai lần.\n\nLàm riêng cho bản này (Horizon PE), giấy phép MIT."
  },
  "rarity_borders": {
   "summary": "Viền ô vật phẩm theo màu độ hiếm",
@@ -202,7 +222,7 @@
  },
  "toggle_sprint": {
   "summary": "Bật tắt chạy nhanh và ngồi, kèm dòng trạng thái và tăng tốc bay",
-  "description": "Bật tắt chạy nhanh và ngồi, như Better Sprinting và ToggleSprint của Lunar hay Badlion:\n\n- **Bật tắt** chạy nhanh và ngồi mà không cần giữ phím; ngồi tạm dừng khi mở túi đồ.\n- **Dòng trạng thái** ở một góc: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding hoặc Riding.\n- **Tăng tốc bay ở chế độ sáng tạo**: bay nhanh gấp 1 đến 4 lần khi chạy nhanh.\n\n## Trên điện thoại\n\nCác phím của mod (V chạy nhanh, C ngồi) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Toggle Sprint chọn góc, khung nền, màu chữ và mức tăng tốc bay.\n\n## Nên biết\n\nCần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+  "description": "Bật tắt chạy nhanh và ngồi, như Better Sprinting và ToggleSprint của Lunar hay Badlion:\n\n- **Bật tắt** chạy nhanh và ngồi mà không cần giữ phím; ngồi tạm dừng khi mở túi đồ.\n- **Dòng trạng thái** ở một góc: Sprinting (Toggled), Sneaking (Key Held), Flying, Swimming, Gliding hoặc Riding.\n- **Tăng tốc bay ở chế độ sáng tạo**: bay nhanh gấp 1 đến 4 lần khi chạy nhanh.\n\n## Trên điện thoại\n\nCác phím của mod (V chạy nhanh, C ngồi) có thể gán cho một nút cảm ứng của riêng bạn: thêm nút trong trình sửa bố cục (H > Điều khiển) rồi gán phím cho nó. Tùy chọn > Mod > Toggle Sprint chọn góc, khung nền, màu chữ và mức tăng tốc bay.\n\n## Nên biết\n\nChạy nhanh không còn tự bật sẵn: bấm V (hoặc nút bạn đã gán) để bật. Bản 1.0.1 của Horizon PE cũng không còn chặn nút ngồi và chạy nhanh của điều khiển cảm ứng. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
  },
  "treefall": {
   "summary": "Chặt một khúc gỗ, cả cây đổ xuống",

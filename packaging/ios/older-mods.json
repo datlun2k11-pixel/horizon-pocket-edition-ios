@@ -27,6 +27,12 @@
    "sha256": "native-mods",
    "version": "0.2.2"
   },
+  "block_counter": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.0"
+  },
   "block_debris": {
    "route": "full",
    "sha256": "native-mods",
@@ -107,6 +113,12 @@
    "sha256": "native-mods",
    "version": "1.0.0"
   },
+  "fps_hud": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.0"
+  },
   "freecam": {
    "route": "full",
    "sha256": "native-mods",
@@ -134,8 +146,8 @@
   },
   "horizon_physics": {
    "route": "full",
-   "sha256": "8eeba82ac0e7755298269fd328679473720a9894cfe10df5c8e3aaf88f59c34c",
-   "version": "0.20.7"
+   "sha256": "native-mods",
+   "version": "0.20.8"
   },
   "inventory_profiles": {
    "route": "fast",
@@ -167,6 +179,12 @@
    "sha256": "b4aeb56b13d9c73df267a1dc7b1f588f4db39bfd55f7beaef97a014fffb5b076",
    "version": "1.0.0"
   },
+  "liteminer": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.0"
+  },
   "lively_hands": {
    "route": "full",
    "sha256": "native-mods",
@@ -177,6 +195,12 @@
    "sha256": "6c15726116825b5955984223d0e1bccd5d18375005af243a061b2ba2b9139f33",
    "version": "0.2.1"
   },
+  "low_health_alert": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.0"
+  },
   "mod_menu": {
    "route": "full",
    "sha256": "5fef518e6ce7417944ab2621711be013cf7e25fdd6d3b25922876e78f090bfa3",
@@ -185,7 +209,7 @@
   "physics": {
    "route": "full",
    "sha256": "native-mods",
-   "version": "1.0.0"
+   "version": "1.1.0"
   },
   "rarity_borders": {
    "route": "fast",
@@ -239,8 +263,8 @@
   },
   "toggle_sprint": {
    "route": "full",
-   "sha256": "b2a4190f9c19adbceae4a639342b7630bfc3047339eabf57673b7807db5edc6a",
-   "version": "1.0.0"
+   "sha256": "native-mods",
+   "version": "1.0.1"
   },
   "treefall": {
    "route": "fast",

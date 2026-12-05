@@ -205,7 +205,8 @@ fn range(seed: &mut u64, lo: f32, hi: f32) -> f32 {
 
 /// `destroy_particles`: the block at `pos` broke, so its pieces start flying.
 pub(super) fn spawn(game: &Game<'_>, pos: [i32; 3], state: BlockStateId) {
-    if !game.native_on(ID) {
+    // Horizon PE: Horizon Physics, when a build has it, crumbles the block itself.
+    if !game.native_on(ID) || horizon_client::mod_presence::horizon_physics() {
         return;
     }
     let s = settings(game);

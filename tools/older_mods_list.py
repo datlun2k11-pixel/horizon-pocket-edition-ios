@@ -28,6 +28,10 @@ LEFT_OUT = {
 # compiled each on this engine), and so are biomecompass and connected_textures with the rest of
 # native-mods/ (packaging/ios/older-mods.json).
 
+# Horizon PE (2026-12-05): the Catalog's HNMod channel, the .hnmod mods made or ported for this
+# edition (`"channel": "hnmod"`, the app's HNMod filter: mod_builds::Older::hnmod).
+HNMOD = {'liteminer', 'block_counter', 'low_health_alert', 'fps_hud'}
+
 
 def results(paths):
     """{mod: its result line} of the runs' results files."""
@@ -68,6 +72,8 @@ def main():
             # In this repository: its folder is the bundle (tools/ios_native_mods.py takes it first).
             mods[mod] = {'version': json.loads(kept.read_text(encoding='utf-8'))['version'],
                          'sha256': 'native-mods', 'route': route}
+            if mod in HNMOD:
+                mods[mod]['channel'] = 'hnmod'
         elif project and project.get('versions'):
             version = project['versions'][0]
             mods[mod] = {'version': version['version'], 'sha256': version['file']['sha256'], 'route': route}
