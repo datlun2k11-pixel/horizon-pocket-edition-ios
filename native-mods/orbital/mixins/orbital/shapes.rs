@@ -178,6 +178,8 @@ fn draw_basic(
                 uv,
                 color: col,
                 depth: 0.0,
+                glint_uv: [0.0; 2],
+                text: 0,
             };
             batch.vertices.extend_from_slice(&[
                 v(p[0]),

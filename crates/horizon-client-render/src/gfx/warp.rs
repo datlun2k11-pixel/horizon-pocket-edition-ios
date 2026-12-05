@@ -226,7 +226,7 @@ impl Builds {
 impl Renderer {
     fn sync_warp_format(&mut self) {
         let format = self.output.frame.format;
-        let linear = self.output.linear_light;
+        let linear = self.output.frame.linear_light;
         if self.warp_kit.format != format || self.warp_kit.linear_light != linear {
             self.warp_kit.format = format;
             self.warp_kit.linear_light = linear;
@@ -391,7 +391,7 @@ fn pipelines(
         stencil: Default::default(),
         bias: Default::default(),
     };
-    let alpha_blend = linear_blend::alpha_blend(kit.linear_light);
+    let alpha_blend = wgpu::BlendState::ALPHA_BLENDING;
     let terrain_pipeline = |label,
                             layout: &wgpu::PipelineLayout,
                             vertex_entry: &str,

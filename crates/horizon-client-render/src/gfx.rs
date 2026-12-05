@@ -688,17 +688,8 @@ struct HeldSection {
     bytes: u64,
     gpu: Option<SectionGpu>,
 }
-impl HeldSection {
-    fn facts(&self) -> MeshFacts<'_> {
-        MeshFacts {
-            visibility: self.visibility,
-            block_entities: &self.block_entities,
-            lights: &self.lights,
-            bounds: self.bounds,
-            translucent: self.translucent,
-            empty: self.empty,
-        }
-    }
+fn frame_partial_tick(frame: &Frame<'_>) -> f32 {
+    (frame.shader_game_time * 24_000.0 - frame.game_time.rem_euclid(24_000.0)).clamp(0.0, 1.0)
 }
 fn held_mesh_bytes(mesh: &SectionMesh) -> u64 {
     let vertices =
@@ -6447,10 +6438,27 @@ impl Renderer {
         }
     }
     fn swap_held_one(&mut self, key: SectionKey, held: HeldSection) {
-        self.hold.take(held.bytes);
-        let facts = held.facts();
+        let HeldSection {
+            visibility,
+            block_entities,
+            lights,
+            bounds,
+            translucent,
+            empty,
+            bytes,
+            gpu,
+        } = held;
+        self.hold.take(bytes);
+        let facts = MeshFacts {
+            visibility,
+            block_entities: &block_entities,
+            lights: &lights,
+            bounds,
+            translucent,
+            empty,
+        };
         let fading = self.before_mesh(key, &facts);
-        self.after_mesh(key, &facts, held.gpu, fading);
+        self.after_mesh(key, &facts, gpu, fading);
     }
     fn swap_all_held(&mut self) {
         let mut items: Vec<(SectionKey, HeldSection)> = self.held.drain().collect();
@@ -8816,7 +8824,7 @@ impl Renderer {
             sun_angle: frame.sky.sun_angle,
             sky_color: frame.sky.sky_color,
             fog_color: frame.sky.fog_color,
-            partial_tick: frame.partial_tick,
+            partial_tick: frame_partial_tick(frame),
             title: frame.title,
             started_secs: self.started.elapsed().as_secs_f32(),
         });
@@ -8989,7 +8997,7 @@ impl Renderer {
             copies: r.copies,
             radius: r.radius,
             data: &r.data,
-            partial_tick: frame.partial_tick,
+            partial_tick: frame_partial_tick(frame),
         });
         let warp_on = active_warp
             .as_ref()
@@ -12523,7 +12531,7 @@ impl Renderer {
                     frame.camera.z + f64::from(eye.z),
                 ];
                 let day_fraction = (crate::render_slots::mod_day_time().rem_euclid(24_000) as f32
-                    + frame.partial_tick)
+                    + frame_partial_tick(frame))
                     / 24_000.0;
                 let mut uniform = mod_post::FrameUniform {
                     view: mp_view.to_cols_array_2d(),
@@ -12537,7 +12545,7 @@ impl Renderer {
                         (at[2] - f64::from(at[2] as f32)) as f32,
                         0.0,
                     ],
-                    time: [0.0, 0.0, day_fraction, frame.partial_tick],
+                    time: [0.0, 0.0, day_fraction, frame_partial_tick(frame)],
                     sun: [sun.x, sun.y, sun.z, sun_angle],
                     sky_color: [sky[0], sky[1], sky[2], 1.0],
                     fog_color,

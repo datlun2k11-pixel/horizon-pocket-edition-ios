@@ -206,6 +206,8 @@ impl<'a> Pen<'a> {
             uv: v.uv,
             color: pack(v.c),
             depth: 0.0,
+            glint_uv: [0.0; 2],
+            text: 0,
         }
     }
     fn tri(&mut self, a: Vx, b: Vx, c: Vx) {
