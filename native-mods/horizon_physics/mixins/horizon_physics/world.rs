@@ -29,6 +29,20 @@ fn horizon_physics_world(game: &crate::game::Game<'_>, camera: glam::DVec3, out:
             hp::spawn_bit(b.at, b.v, [r.u0, r.v0, r.u1, r.v1], b.tint, b.spread);
         }
     }
+    // Horizon PE (0.20.9): what single player's server thread brought down (a tree, a bridge)
+    // falls here, with this window's sprites.
+    for handed in hp::take_handed() {
+        let mut blocks: Vec<hp::Falling> = Vec::new();
+        for (p, state, leaves) in handed.blocks {
+            let state = horizon_world::registry::BlockStateId(state);
+            if let Some((sprite, tint)) = game.particle_sprite(state, p)
+                && let Some(r) = game.gui.atlas.sprites.get(&sprite)
+            {
+                blocks.push(hp::Falling { pos: p, uv: [r.u0, r.v0, r.u1, r.v1], tint, leaves });
+            }
+        }
+        hp::collapse(&blocks, handed.foot, handed.push);
+    }
     let facts = game.res.facts();
     // The weather, for the wind's strength.
     let (rain_level, thunder_level) = game.world.weather.levels(1.0);

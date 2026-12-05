@@ -147,7 +147,7 @@
   "horizon_physics": {
    "route": "full",
    "sha256": "native-mods",
-   "version": "0.20.8"
+   "version": "0.20.9"
   },
   "inventory_profiles": {
    "route": "fast",

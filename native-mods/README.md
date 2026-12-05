@@ -62,6 +62,12 @@ marked "Horizon PE" in its source, so a build takes them from these folders:
   move for the player's and flapped wildly). It tells the edition's mods it is at work
   (`horizon_client::mod_presence`): Physics and Block Debris leave it the blocks, collapses and
   items, and TreeFall leaves it the trees while its Collapse is on, so a cut tree tips over.
+- Horizon Physics 0.20.9: collapses and falling trees work in single player (its server thread
+  brings them down and hands the fall to the window: the window never breaks a block itself, so
+  they never came); the cape is held in check (damped, kept up with the player, never swung past
+  Cape Max Swing or further than it is long) and Cloth Settings tune its stiffness, damping, wind
+  push, swing and weight; pieces in water float or sink by how much of them is under the surface,
+  with drag that grows with speed (Liquid Settings: Water Buoyancy, Water Thickness).
 - Toggle Sprint 1.0.1: sprinting is not toggled on to start with (kept under a new key,
   `sprint_toggle_on`, so 1.0.0's saved `true` is not read back), and it lets go only of the sneak
   and sprint keys it held itself (1.0.0 took them out of the game's keys every frame, undoing the

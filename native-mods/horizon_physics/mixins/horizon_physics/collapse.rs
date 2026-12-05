@@ -8,10 +8,22 @@ fn horizon_physics_collapse(game: &mut crate::game::Game<'_>, pos: [i32; 3]) -> 
     // A collapse that waited (Collapse Speed): the block is long broken, only the fall is left.
     let replay = hp::take_collapse_replay(pos);
     let st = hp::settings();
-    if replay && (!game.native_on(hp::ID) || !st.collapse) {
+    // Horizon PE (0.20.9): the game that owns the world brings it down. Every single-player
+    // world runs on its own server thread, and the window, joined to it, never breaks a block
+    // itself (it predicts the break and asks the server), so waiting for the window's own break
+    // left trees and bridges standing. The server thread does the collapse now and hands the
+    // fall to the window to show (`hand_collapse`); whether it may is the window's to say
+    // (Options > Mods, the Collapse switch and PVP compatibility, kept in `mod_presence`).
+    let server = !game.native_window() && game.serving.is_some();
+    let on = if server {
+        horizon_client::mod_presence::horizon_physics_collapse() && st.collapse
+    } else {
+        game.native_on(hp::ID) && st.collapse
+    };
+    if replay && !on {
         return ::core::ops::ControlFlow::Break(Ok(()));
     }
-    if !replay && (!game.native_window() || !game.native_on(hp::ID) || !st.collapse || hp::COLLAPSE.enter()) {
+    if !replay && (!(game.native_window() || server) || !on || hp::COLLAPSE.enter()) {
         return ::core::ops::ControlFlow::Continue(());
     }
     let result = if replay {
@@ -24,7 +36,9 @@ fn horizon_physics_collapse(game: &mut crate::game::Game<'_>, pos: [i32; 3]) -> 
     if result.is_err() || !game.world.is_air(game.world.block(pos[0], pos[1], pos[2])) {
         return ::core::ops::ControlFlow::Break(result);
     }
-    if !replay && st.collapse_ticks > 0 {
+    // Collapse Speed: the window's own world waits its ticks (`builtin.rs` lets it fall); the
+    // server thread's falls at once (the window could not break it again later).
+    if !replay && !server && st.collapse_ticks > 0 {
         hp::queue_collapse(pos, f64::from(st.collapse_ticks) / 20.0);
         return ::core::ops::ControlFlow::Break(result);
     }
@@ -142,9 +156,12 @@ fn horizon_physics_collapse(game: &mut crate::game::Game<'_>, pos: [i32; 3]) -> 
     };
     let drops = !game.creative && st.collapse_drops;
     let mut blocks: Vec<hp::Falling> = Vec::new();
+    let mut handed: Vec<([i32; 3], u32, bool)> = Vec::new();
     for (p, is_leaves) in falling.iter().map(|p| (*p, false)).chain(leaves.iter().map(|p| (*p, true))) {
         let state = game.world.block(p[0], p[1], p[2]);
-        if let Some((sprite, tint)) = game.particle_sprite(state, p)
+        if server {
+            handed.push((p, state.0, is_leaves));
+        } else if let Some((sprite, tint)) = game.particle_sprite(state, p)
             && let Some(r) = game.gui.atlas.sprites.get(&sprite).copied()
         {
             blocks.push(hp::Falling { pos: p, uv: [r.u0, r.v0, r.u1, r.v1], tint, leaves: is_leaves });
@@ -152,6 +169,10 @@ fn horizon_physics_collapse(game: &mut crate::game::Game<'_>, pos: [i32; 3]) -> 
         hp::silence(p);
         game.with_level(|b, level, ticks| b.destroy_block(level, ticks, BlockPos::new(p[0], p[1], p[2]), drops));
     }
-    hp::collapse(&blocks, pos, push);
+    if server {
+        hp::hand_collapse(hp::Handed { blocks: handed, foot: pos, push });
+    } else {
+        hp::collapse(&blocks, pos, push);
+    }
     ::core::ops::ControlFlow::Break(result)
 }

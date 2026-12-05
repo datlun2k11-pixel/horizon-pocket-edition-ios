@@ -101,7 +101,8 @@ IN_REPO = {
     'vein_miner': ('Vein Miner', 'Sneak and break an ore: the whole vein goes', ['Horizon PE'], 'MIT',
                    'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
     # Horizon PE (2026-12-05): older-format mods of other authors, fixed here (native-mods/<id>):
-    # Horizon Physics 0.20.8 (its cape held by the player, not last frame's camera; it tells the
+    # Horizon Physics 0.20.9 (its cape held by the player and kept in check, tunable cloth and
+    # water, collapses in single player; it tells the
     # edition's Physics, Block Debris and TreeFall it is at work) and Toggle Sprint 1.0.1 (not
     # toggled on to start with, and it lets go only of the keys it held).
     'horizon_physics': ('Horizon Physics', 'PhysicsMod-style physics: crumbling blocks, ragdolls, falling trees',

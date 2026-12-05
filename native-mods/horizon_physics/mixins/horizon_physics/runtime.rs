@@ -19,7 +19,7 @@ use crate::mesher::Vertex;
 
 pub const ID: &str = "horizon_physics";
 pub const NAME: &str = "Horizon Physics";
-pub const VERSION: &str = "0.20.8";
+pub const VERSION: &str = "0.20.9";
 pub const DESCRIPTION: &str =
     "By tariksabanuz. Blocks crumble and blow apart, ragdolls, items, smoke, ropes, capes, liquids, waves and swaying plants.";
 
@@ -110,6 +110,24 @@ pub struct Settings {
     pub cape_range: f32,
     /// No cape while a chest piece is worn.
     pub hide_cape: bool,
+    /// Horizon PE (0.20.9): how the cape moves, each from low to high. How firmly the cloth keeps
+    /// its shape (0.1 limp, 1 stiff).
+    pub cape_stiffness: f32,
+    /// How quickly a swing dies down (0 free, 1 calm), and how closely the cloth keeps up with
+    /// the player instead of streaming out behind.
+    pub cape_damping: f32,
+    /// How hard the wind and the air of running push the cape (0 none, 2 twice the old push).
+    pub cape_wind: f32,
+    /// How far the cape may swing from hanging straight, in degrees (it can never flip over the
+    /// shoulders or stream out flat beyond this).
+    pub cape_swing: f32,
+    /// How heavy the cloth hangs (gravity on it, 0.2 light, 2 heavy).
+    pub cape_weight: f32,
+    /// Horizon PE (0.20.9): pieces in water. How strongly water lifts them (below 1 they sink
+    /// slowly, above 1 they float with part of them above the surface).
+    pub water_buoyancy: f32,
+    /// How thick the water is to move through (0 like air, 3 like syrup).
+    pub water_drag: f32,
     /// How loud the pieces land.
     pub impact_volume: f32,
     /// How loud the wind blows.
@@ -238,6 +256,13 @@ impl Default for Settings {
             obj_scale: 1.0,
             cape_range: 48.0,
             hide_cape: false,
+            cape_stiffness: 0.85,
+            cape_damping: 0.45,
+            cape_wind: 0.6,
+            cape_swing: 70.0,
+            cape_weight: 1.0,
+            water_buoyancy: 1.15,
+            water_drag: 1.0,
             impact_volume: 1.0,
             wind_volume: 1.0,
             wind_forces: true,
@@ -471,6 +496,11 @@ impl Settings {
         t.push_str(&format!("obj_scale={}\n", self.obj_scale));
         t.push_str(&format!("cape_range={}\n", self.cape_range));
         t.push_str(&format!("hide_cape={}\n", self.hide_cape as u8));
+        t.push_str(&format!(
+            "cape_stiffness={}\ncape_damping={}\ncape_wind={}\ncape_swing={}\ncape_weight={}\n",
+            self.cape_stiffness, self.cape_damping, self.cape_wind, self.cape_swing, self.cape_weight
+        ));
+        t.push_str(&format!("water_buoyancy={}\nwater_drag={}\n", self.water_buoyancy, self.water_drag));
         t.push_str(&format!("impact_volume={}\n", self.impact_volume));
         t.push_str(&format!("wind_volume={}\n", self.wind_volume));
         t.push_str(&format!("wind_forces={}\n", self.wind_forces as u8));
@@ -585,6 +615,13 @@ impl Settings {
                     "obj_scale" => s.obj_scale = f.clamp(0.25, 3.0),
                     "cape_range" => s.cape_range = f.clamp(4.0, 128.0),
                     "hide_cape" => s.hide_cape = on,
+                    "cape_stiffness" => s.cape_stiffness = f.clamp(0.1, 1.0),
+                    "cape_damping" => s.cape_damping = f.clamp(0.0, 1.0),
+                    "cape_wind" => s.cape_wind = f.clamp(0.0, 2.0),
+                    "cape_swing" => s.cape_swing = f.clamp(10.0, 150.0),
+                    "cape_weight" => s.cape_weight = f.clamp(0.2, 2.0),
+                    "water_buoyancy" => s.water_buoyancy = f.clamp(0.0, 2.0),
+                    "water_drag" => s.water_drag = f.clamp(0.0, 3.0),
                     "impact_volume" => s.impact_volume = f.clamp(0.0, 2.0),
                     "wind_volume" => s.wind_volume = f.clamp(0.0, 2.0),
                     "wind_forces" => s.wind_forces = on,
@@ -1373,6 +1410,9 @@ pub struct Physics {
     pub resolution: f64,
     /// Big mobs' joints hold more, tiny mobs stay whole when fractured.
     pub ragdoll_fix: bool,
+    /// Horizon PE (0.20.9): Water Buoyancy and Water Thickness (Liquid Settings).
+    pub water_buoyancy: f64,
+    pub water_drag: f64,
 }
 
 impl Default for Physics {
@@ -1392,6 +1432,8 @@ impl Default for Physics {
             substeps: SUBSTEPS,
             resolution: 1.0,
             ragdoll_fix: true,
+            water_buoyancy: 1.15,
+            water_drag: 1.0,
         }
     }
 }
@@ -1527,15 +1569,38 @@ impl Physics {
             for b in &mut self.bodies[o.first..o.first + o.count] {
                 b.px = b.x;
                 b.pq = b.q;
-                let mut g = gravity;
                 let c = b.x;
-                if matches!(world.cell(floor(c.x), floor(c.y), floor(c.z)), Cell::Fluid) {
-                    g *= 0.15;
-                    let k = (1.0 - 4.0 * h).max(0.0);
+                b.v.y -= gravity * h;
+                // Horizon PE (0.20.9): water lifts a piece by how much of it is under the
+                // surface (Archimedes: a piece half in feels half the lift), so pieces bob up and
+                // float at the surface, or sink slowly with Water Buoyancy below 1; and the water
+                // holds them back the faster they go (drag that grows with speed), turning them
+                // slowly. It was a fixed cut of gravity that let everything sink to the bottom.
+                let (fx, fz) = (floor(c.x), floor(c.z));
+                let bottom = c.y - b.half.y;
+                let top = c.y + b.half.y;
+                let wet = |y: f64| matches!(world.cell(fx, floor(y), fz), Cell::Fluid);
+                if wet(bottom) || wet(c.y) {
+                    // The water's surface: the top of the highest water cell over the piece's
+                    // bottom (a still water block is filled to 8/9 of its height).
+                    let mut surface = f64::from(floor(bottom)) + 0.89;
+                    let mut y = floor(bottom) + 1;
+                    while y <= floor(top) + 1 && matches!(world.cell(fx, y, fz), Cell::Fluid) {
+                        surface = f64::from(y) + 0.89;
+                        y += 1;
+                    }
+                    if !wet(bottom) {
+                        surface = surface.max(c.y);
+                    }
+                    let under = ((surface - bottom) / (top - bottom).max(1e-3)).clamp(0.0, 1.0);
+                    b.v.y += gravity * self.water_buoyancy * under * h;
+                    let drag = self.water_drag * under;
+                    let speed = b.v.len();
+                    let k = 1.0 / (1.0 + h * drag * (1.5 + 2.5 * speed));
                     b.v = b.v * k;
-                    b.w = b.w * k;
+                    let spin = 1.0 / (1.0 + h * drag * 3.0);
+                    b.w = b.w * spin;
                 }
-                b.v.y -= g * h;
                 b.x = b.x + b.v * h;
                 b.q = b.q.integrate(b.w, h);
             }
@@ -2718,6 +2783,36 @@ pub fn collapse(blocks: &[Falling], foot: [i32; 3], push: [f64; 2]) {
     });
 }
 
+/// Horizon PE (0.20.9): a collapse that single player's server thread brought down (every
+/// single-player world runs on one, and the window, joined to it, never breaks a block itself, so
+/// a collapse that waited for the window's own break never came). The server thread has no
+/// picture to take the blocks' sprites from: it hands the window each fallen block's place and
+/// state, where it broke, and which way it was pushed, and the window lets them fall.
+#[derive(Clone, Debug)]
+pub struct Handed {
+    /// Each fallen block: its place, its state id and whether it is leaves.
+    pub blocks: Vec<([i32; 3], u32, bool)>,
+    pub foot: [i32; 3],
+    pub push: [f64; 2],
+}
+
+static HANDED: Mutex<Vec<Handed>> = Mutex::new(Vec::new());
+
+/// The server thread's collapse, for the window to show (at most 16 waiting: a server without a
+/// window to take them keeps no more).
+pub fn hand_collapse(collapse: Handed) {
+    let mut h = HANDED.lock().unwrap_or_else(|e| e.into_inner());
+    if h.len() >= 16 {
+        h.remove(0);
+    }
+    h.push(collapse);
+}
+
+/// The collapses the server thread handed over since the last frame.
+pub fn take_handed() -> Vec<Handed> {
+    std::mem::take(&mut *HANDED.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
 /// What a block is to a collapse, by its id: 1 the ground (it holds up what stands on it), 2
 /// leaves (they hold nothing up), 3 anything else that can fall.
 pub fn collapse_kind(name: &str) -> u8 {
@@ -2835,6 +2930,8 @@ pub fn frame(dim: u8, camera: [f64; 3], white: [f32; 4], world: &dyn World, out:
         s.physics.substeps = st.substeps();
         s.physics.resolution = st.resolution_factor();
         s.physics.ragdoll_fix = st.ragdoll_fix;
+        s.physics.water_buoyancy = f64::from(st.water_buoyancy.clamp(0.0, 2.0));
+        s.physics.water_drag = f64::from(st.water_drag.clamp(0.0, 3.0));
         s.physics.step(dt * f64::from(st.sim_speed), st.gravity(), world);
         // A torn joint lets out a little red mist.
         for at in std::mem::take(&mut s.physics.torn) {
@@ -4514,27 +4611,56 @@ pub fn cape(id: u32, rest: &[Vertex], pivot: [f32; 3], origin: [f64; 3], out: &m
             let h = dt.clamp(0.0, 0.05) / steps as f64;
             let at = |r: usize, c: usize| r * CAPE_W + c;
             let top_mid = (tl + tr) * 0.5;
+            // Horizon PE (0.20.9): Cloth Settings tune the cape from low to high, and the cape
+            // is held in check: it swung round wildly and streamed out far behind the player.
+            let stiffness = f64::from(st.cape_stiffness.clamp(0.1, 1.0));
+            let damping = f64::from(st.cape_damping.clamp(0.0, 1.0));
+            let push = f64::from(st.cape_wind.clamp(0.0, 2.0));
+            let weight = f64::from(st.cape_weight.clamp(0.2, 2.0));
+            let swing = f64::from(st.cape_swing.clamp(10.0, 150.0)).to_radians();
+            let passes = 1 + (stiffness * 7.0).round() as usize;
+            // A swing loses this much of its speed a second: from free (0) to calm (1).
+            let keep = (-(0.6 + 9.0 * damping) * h).exp();
+            // The cloth follows the player's move by this much at once (the rest it trails), so a
+            // run or a fall no longer pulls it out flat behind.
+            let follow = 0.15 + 0.7 * damping;
+            let moved = tl - cl.pts[0];
+            if moved.len() < 3.0 {
+                for k in CAPE_W..cl.pts.len() {
+                    cl.pts[k] = cl.pts[k] + moved * follow;
+                    cl.prev[k] = cl.prev[k] + moved * follow;
+                }
+            }
+            // No faster than a sprint and a half through the air, a step.
+            let fastest = 9.0 * h;
+            // Hanging straight: down the cape's rest, the way each column hangs.
+            let hang = |c: usize| (grid_rest(CAPE_H - 1, c) - grid_rest(0, c)).norm();
+            let (cos_swing, sin_swing) = (swing.cos(), swing.sin());
             for _ in 0..steps {
                 for r in 1..CAPE_H {
                     for c in 0..CAPE_W {
                         let k = at(r, c);
                         let p = cl.pts[k];
-                        let vel = (p - cl.prev[k]) * 0.99;
+                        let mut vel = (p - cl.prev[k]) * keep;
+                        let fast = vel.len();
+                        if fast > fastest {
+                            vel = vel * (fastest / fast);
+                        }
                         cl.prev[k] = p;
                         // The air drags the cloth toward its own speed: running, the cape trails
                         // and lifts behind; standing in wind, it blows out. A ripple travels down
                         // it so it never hangs dead.
                         let speed = vel * (1.0 / h.max(1e-6));
                         let ripple = ((self_hash(id) + r as f64 * 0.9 + c as f64 * 0.35) - s.env.clock * 7.0).sin();
-                        let air = wind * (0.45 + 0.15 * ripple) + v3(0.0, ripple * 0.08, 0.0);
-                        let force = v3(0.0, -g * 0.5, 0.0) + (air - speed) * 2.2;
+                        let air = (wind * (0.45 + 0.15 * ripple) + v3(0.0, ripple * 0.08, 0.0)) * push;
+                        let force = v3(0.0, -g * 0.5 * weight, 0.0) + (air - speed) * (2.2 * push.max(0.25));
                         cl.pts[k] = p + vel + force * (h * h);
                     }
                 }
                 for c in 0..CAPE_W {
                     cl.pts[at(0, c)] = grid_rest(0, c);
                 }
-                for _ in 0..6 {
+                for _ in 0..passes {
                     for r in 0..CAPE_H {
                         for c in 0..CAPE_W {
                             if c + 1 < CAPE_W {
@@ -4558,6 +4684,38 @@ pub fn cape(id: u32, rest: &[Vertex], pivot: [f32; 3], origin: [f64; 3], out: &m
                         let d = (cl.pts[k] - top_mid).dot(into);
                         if d > -0.01 {
                             cl.pts[k] = cl.pts[k] - into * (d + 0.01);
+                        }
+                    }
+                }
+                // Never further from its column's top than the cloth is long, and never swung
+                // further from hanging straight than Cape Max Swing.
+                for c in 0..CAPE_W {
+                    let anchor = grid_rest(0, c);
+                    let down = hang(c);
+                    for r in 1..CAPE_H {
+                        let k = at(r, c);
+                        let d = cl.pts[k] - anchor;
+                        let len = d.len();
+                        if len < 1e-9 {
+                            continue;
+                        }
+                        let most = dy * r as f64;
+                        let along = d.dot(down);
+                        let mut fixed = d;
+                        if along < len * cos_swing {
+                            let side = d - down * along;
+                            let side_len = side.len();
+                            let side_dir = if side_len > 1e-9 { side * (1.0 / side_len) } else { into * -1.0 };
+                            fixed = down * (len * cos_swing) + side_dir * (len * sin_swing);
+                        }
+                        let fixed_len = fixed.len();
+                        if fixed_len > most {
+                            fixed = fixed * (most / fixed_len);
+                        }
+                        if (fixed - d).len() > 1e-9 {
+                            cl.pts[k] = anchor + fixed;
+                            // What the limit took away is not kept as speed (no bounce off it).
+                            cl.prev[k] = cl.prev[k] + (fixed - d);
                         }
                     }
                 }
@@ -5929,6 +6087,7 @@ pub const CATEGORIES: [Category; 15] = [
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Key {
     MaxObjects, McBreak, SimSpeed, Items, ItemSpin, Pvp, ItemBreak, Crack, Sprint, Eat, BlockParticles, ParticleLife, ParticleVar, Deaths, MobLife, MobVar, Anim, JointForce, JointBlood, RagdollLimit, BlockPhysics, Activation, BlockLife, ObjScale, BlockVar, CapeOn, CapeRange, HideCape, Ropes, ImpactVolume, WindVolume, WindForces, Weather, RainAmount, ThunderAmount, WindClear, WindRain, WindThunder, OpRain, OpSnow, OpDust, Collapse, CollapseDrops, CollapseTicks, CollapseLimit, Waves, WaveHeight, Boats, Foam, SwayLeaves, Plants, SwayVines, SwayWater, SwayStrength, PlantPush, WaveSpeed, Punch, Banners, Doors, Projectiles, Explosions, Liquids, LiquidAmount, Splashes, Snow, MobTrails, SnowDepth, SnowPowder, Smoke, Embers, SmokeAmount, SmokeOpacity, VanillaSmoke, AnimMotion, AnimParticle, AnimDuration, AnimAmount, Resolution, RagdollFix, WaterBoom, RodCurrent, SnowLayers, CollapseDust,
+    CapeStiffness, CapeDamping, CapeWind, CapeSwing, CapeWeight, WaterBuoyancy, WaterDrag,
 }
 
 /// A slider's range and step.
@@ -5949,6 +6108,13 @@ fn slider(k: Key) -> Option<(f32, f32, f32)> {
         Key::ObjScale => (0.25, 3.0, 0.05),
         Key::BlockVar => (0.0, 10.0, 0.1),
         Key::CapeRange => (4.0, 128.0, 1.0),
+        Key::CapeStiffness => (0.1, 1.0, 0.05),
+        Key::CapeDamping => (0.0, 1.0, 0.05),
+        Key::CapeWind => (0.0, 2.0, 0.05),
+        Key::CapeSwing => (10.0, 150.0, 5.0),
+        Key::CapeWeight => (0.2, 2.0, 0.05),
+        Key::WaterBuoyancy => (0.0, 2.0, 0.05),
+        Key::WaterDrag => (0.0, 3.0, 0.05),
         Key::ImpactVolume => (0.0, 2.0, 0.05),
         Key::WindVolume => (0.0, 2.0, 0.05),
         Key::RainAmount => (0.0, 20.0, 1.0),
@@ -6057,6 +6223,13 @@ impl Key {
             Key::RodCurrent => format!("Fishing Line Follows Current: {}", on_upper(s.rod_current)),
             Key::SnowLayers => format!("Deep Snow Layers: {}", on_upper(s.snow_layers)),
             Key::CollapseDust => format!("Collapse Dust & Debris: {}", on_upper(s.collapse_dust)),
+            Key::CapeStiffness => format!("Cape Stiffness: {}", decimal(s.cape_stiffness)),
+            Key::CapeDamping => format!("Cape Damping: {}", decimal(s.cape_damping)),
+            Key::CapeWind => format!("Cape Wind Push: {}", decimal(s.cape_wind)),
+            Key::CapeSwing => format!("Cape Max Swing (degrees): {}", s.cape_swing.round()),
+            Key::CapeWeight => format!("Cape Weight: {}", decimal(s.cape_weight)),
+            Key::WaterBuoyancy => format!("Water Buoyancy: {}", decimal(s.water_buoyancy)),
+            Key::WaterDrag => format!("Water Thickness: {}", decimal(s.water_drag)),
             Key::Deaths => format!("Mob Physics: {}", DEATHS[s.deaths as usize % 4]),
             Key::Anim => format!("Animation: {}", anim_name(s, s.anim as usize)),
             Key::BlockPhysics => format!("Block Physics: {}", if s.blocks { ["Blocky", "Particles", "Crumbled", "Fractured"][s.block_style as usize % 4] } else { "Off" }),
@@ -6081,6 +6254,13 @@ impl Key {
             Key::ObjScale => s.obj_scale as f32,
             Key::BlockVar => s.block_var as f32,
             Key::CapeRange => s.cape_range as f32,
+            Key::CapeStiffness => s.cape_stiffness,
+            Key::CapeDamping => s.cape_damping,
+            Key::CapeWind => s.cape_wind,
+            Key::CapeSwing => s.cape_swing,
+            Key::CapeWeight => s.cape_weight,
+            Key::WaterBuoyancy => s.water_buoyancy,
+            Key::WaterDrag => s.water_drag,
             Key::ImpactVolume => s.impact_volume as f32,
             Key::WindVolume => s.wind_volume as f32,
             Key::RainAmount => s.rain_amount as f32,
@@ -6131,6 +6311,13 @@ impl Key {
             Key::ObjScale => s.obj_scale = v,
             Key::BlockVar => s.block_var = v,
             Key::CapeRange => s.cape_range = v,
+            Key::CapeStiffness => s.cape_stiffness = v,
+            Key::CapeDamping => s.cape_damping = v,
+            Key::CapeWind => s.cape_wind = v,
+            Key::CapeSwing => s.cape_swing = v,
+            Key::CapeWeight => s.cape_weight = v,
+            Key::WaterBuoyancy => s.water_buoyancy = v,
+            Key::WaterDrag => s.water_drag = v,
             Key::ImpactVolume => s.impact_volume = v,
             Key::WindVolume => s.wind_volume = v,
             Key::RainAmount => s.rain_amount = v.round() as u32,
@@ -6250,6 +6437,13 @@ impl Key {
             Key::BlockVar => s.block_var = d.block_var,
             Key::CapeOn => s.capes = d.capes,
             Key::CapeRange => s.cape_range = d.cape_range,
+            Key::CapeStiffness => s.cape_stiffness = d.cape_stiffness,
+            Key::CapeDamping => s.cape_damping = d.cape_damping,
+            Key::CapeWind => s.cape_wind = d.cape_wind,
+            Key::CapeSwing => s.cape_swing = d.cape_swing,
+            Key::CapeWeight => s.cape_weight = d.cape_weight,
+            Key::WaterBuoyancy => s.water_buoyancy = d.water_buoyancy,
+            Key::WaterDrag => s.water_drag = d.water_drag,
             Key::HideCape => s.hide_cape = d.hide_cape,
             Key::Ropes => s.ropes = d.ropes,
             Key::ImpactVolume => s.impact_volume = d.impact_volume,
@@ -6326,9 +6520,9 @@ pub fn page_rows(cat: usize) -> Vec<Row> {
         2 => vec![Keys(vec![BlockPhysics, Activation]), Keys(vec![BlockLife, ObjScale]), Keys(vec![BlockVar, Anim]), Keys(vec![Resolution])],
         3 => vec![Keys(vec![Waves, Boats]), Keys(vec![WaveHeight]), Keys(vec![WaveSpeed]), Keys(vec![Foam]), Note("Waves need a Horizon shader pack or the mod's own look.")],
         4 => vec![Keys(vec![SwayLeaves, Plants]), Keys(vec![SwayVines]), Keys(vec![SwayWater]), Keys(vec![SwayStrength]), Keys(vec![PlantPush, Doors]), Note("The wind's strength per weather is on the Weather page.")],
-        5 => vec![Keys(vec![CapeOn, CapeRange]), Keys(vec![HideCape]), Keys(vec![Banners]), Note("Leads and fishing lines hang and swing as ropes:"), Keys(vec![Ropes]), Keys(vec![RodCurrent])],
+        5 => vec![Keys(vec![CapeOn, CapeRange]), Keys(vec![CapeStiffness]), Keys(vec![CapeDamping]), Keys(vec![CapeWind]), Keys(vec![CapeSwing]), Keys(vec![CapeWeight]), Keys(vec![HideCape]), Keys(vec![Banners]), Note("Leads and fishing lines hang and swing as ropes:"), Keys(vec![Ropes]), Keys(vec![RodCurrent])],
         6 => vec![Keys(vec![Projectiles]), Keys(vec![Explosions]), Keys(vec![WaterBoom])],
-        7 => vec![Keys(vec![Liquids]), Keys(vec![LiquidAmount]), Keys(vec![Splashes])],
+        7 => vec![Keys(vec![Liquids]), Keys(vec![LiquidAmount]), Keys(vec![Splashes]), Header("Pieces in Water"), Keys(vec![WaterBuoyancy]), Keys(vec![WaterDrag])],
         8 => vec![Keys(vec![Snow, MobTrails]), Keys(vec![SnowDepth]), Keys(vec![SnowPowder]), Keys(vec![SnowLayers])],
         9 => vec![Keys(vec![ImpactVolume, WindVolume])],
         10 => vec![Keys(vec![Anim])],

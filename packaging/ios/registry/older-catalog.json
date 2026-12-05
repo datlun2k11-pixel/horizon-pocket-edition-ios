@@ -888,7 +888,7 @@
    "kind": "native-mod",
    "name": "Horizon Physics",
    "summary": "PhysicsMod-style physics: crumbling blocks, ragdolls, falling trees",
-   "description": "PhysicsMod-style physics, written from scratch for Horizon:\n\n- **Crumbling blocks**: a broken block falls apart into pieces of its own texture that tumble, bounce and pile up.\n- **Collapsing**: cut a tree's trunk and it tips over; take a bridge's pillar and the bridge comes down.\n- **Mob ragdolls**, **item physics**, **explosions** that throw blocks, **smoke and fire**, **snow** that keeps footprints, **ropes** and **cloth capes**, and **water** with real waves.\n\n## On a phone\n\nA Physics Settings button on the Options screen opens its own screen, with a live picture of each category. A quick setup shows on the title screen the first time.\n\n## Good to know\n\nIt is heavy work for a phone: start with the light presets. While it is on, this edition's Physics, Block Debris and TreeFall leave it the blocks, the collapses and the trees, so nothing happens twice and a cut tree tips over. Horizon PE's 0.20.8 is tariksabanuz's 0.20.7 with a cape that hangs steady when the camera moves. It needs the whole game built: a build with it takes 30 to 60 minutes.",
+   "description": "PhysicsMod-style physics, written from scratch for Horizon:\n\n- **Crumbling blocks**: a broken block falls apart into pieces of its own texture that tumble, bounce and pile up.\n- **Collapsing**: cut a tree's trunk and it tips over; take a bridge's pillar and the bridge comes down.\n- **Mob ragdolls**, **item physics**, **explosions** that throw blocks, **smoke and fire**, **snow** that keeps footprints, **ropes** and **cloth capes**, and **water** with real waves.\n\n## On a phone\n\nA Physics Settings button on the Options screen opens its own screen, with a live picture of each category. A quick setup shows on the title screen the first time.\n\n## Good to know\n\nIt is heavy work for a phone: start with the light presets. While it is on, this edition's Physics, Block Debris and TreeFall leave it the blocks, the collapses and the trees, so nothing happens twice and a cut tree tips over. Horizon PE's 0.20.9 is tariksabanuz's 0.20.7 with a calm cape (it hangs steady when the camera moves, never flips or streams out far, and Cloth Settings tune its stiffness, damping, wind push, swing and weight from low to high), pieces that float or sink in water by how much of them is under, and collapses and falling trees that work in single player. It needs the whole game built: a build with it takes 30 to 60 minutes.",
    "authors": [
     "tariksabanuz",
     "Horizon PE"
@@ -901,19 +901,19 @@
    ],
    "versions": [
     {
-     "version": "0.20.8",
+     "version": "0.20.9",
      "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/d9c83d7096b7ea5b83678da2efdfd6161f74997e",
      "game": "26.3",
      "file": {
-      "name": "horizon_physics-0.20.8.hnmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/horizon_physics-0.20.8.hnmod",
-      "size": 148162,
-      "sha256": "866db82d5ded60fa0ccd8164306f01f81ac93ec97b7d3084bc3df795f88b7b1f"
+      "name": "horizon_physics-0.20.9.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/horizon_physics-0.20.9.hnmod",
+      "size": 151818,
+      "sha256": "58dde3deac540446eebfbc5884fdd3e56fa46a3ee596529fc14b83559b633fe8"
      }
     }
    ],
    "summary_vi": "Vật lý kiểu PhysicsMod: khối vỡ vụn, ragdoll, cây đổ, khói, tuyết và sóng",
-   "description_vi": "Vật lý theo kiểu PhysicsMod, viết mới hoàn toàn cho Horizon:\n\n- **Khối vỡ vụn**: khối bị phá rã thành mảnh mang texture của chính nó, lộn nhào, nảy và chất đống.\n- **Sụp đổ**: chặt thân cây thì cây ngã; phá trụ cầu thì cầu sập.\n- **Ragdoll cho mob**, **vật lý vật phẩm**, **vụ nổ** hất tung khối, **khói và lửa**, **tuyết** in dấu chân, **dây** và **áo choàng vải**, và **nước** có sóng thật.\n\n## Trên điện thoại\n\nNút Physics Settings trên màn hình Tùy chọn mở màn hình riêng của mod, có hình minh họa trực tiếp cho từng mục. Lần đầu chạy, màn hình chính sẽ hiện phần thiết lập nhanh.\n\n## Nên biết\n\nMod rất nặng cho điện thoại: hãy bắt đầu với các mức nhẹ. Khi mod đang bật, Physics, Block Debris và TreeFall của bản này nhường lại phần khối vỡ, sụp đổ và chặt cây cho nó, nên không có gì xảy ra hai lần và cây bị chặt sẽ ngã xuống. Bản 0.20.8 của Horizon PE là bản 0.20.7 của tariksabanuz, sửa áo choàng không còn giật loạn khi camera di chuyển. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
+   "description_vi": "Vật lý theo kiểu PhysicsMod, viết mới hoàn toàn cho Horizon:\n\n- **Khối vỡ vụn**: khối bị phá rã thành mảnh mang texture của chính nó, lộn nhào, nảy và chất đống.\n- **Sụp đổ**: chặt thân cây thì cây ngã; phá trụ cầu thì cầu sập.\n- **Ragdoll cho mob**, **vật lý vật phẩm**, **vụ nổ** hất tung khối, **khói và lửa**, **tuyết** in dấu chân, **dây** và **áo choàng vải**, và **nước** có sóng thật.\n\n## Trên điện thoại\n\nNút Physics Settings trên màn hình Tùy chọn mở màn hình riêng của mod, có hình minh họa trực tiếp cho từng mục. Lần đầu chạy, màn hình chính sẽ hiện phần thiết lập nhanh.\n\n## Nên biết\n\nMod rất nặng cho điện thoại: hãy bắt đầu với các mức nhẹ. Khi mod đang bật, Physics, Block Debris và TreeFall của bản này nhường lại phần khối vỡ, sụp đổ và chặt cây cho nó, nên không có gì xảy ra hai lần và cây bị chặt sẽ ngã xuống. Bản 0.20.9 của Horizon PE là bản 0.20.7 của tariksabanuz, với áo choàng êm (không giật khi camera di chuyển, không lật hay bay quá xa, và trong Cloth Settings chỉnh được độ cứng, độ giảm dao động, lực gió, góc lắc tối đa và độ nặng từ thấp đến cao), mảnh vỡ nổi hoặc chìm trong nước theo phần ngập dưới mặt nước, và sập công trình, cây đổ chạy được cả khi chơi đơn. Cần biên dịch lại toàn bộ trò chơi: một bản build có mod này mất 30 đến 60 phút, không phải khoảng 5 phút."
   },
   {
    "id": "inventory_profiles",
