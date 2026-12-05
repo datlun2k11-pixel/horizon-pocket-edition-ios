@@ -1045,11 +1045,13 @@ mod tests {
             .collect();
         let expected = [
             "accurate_block_placement",
+            "actions_stuff_pe",
             "block_counter",
             "bridgingmod_pe",
             "fps_hud",
             "liteminer",
             "low_health_alert",
+            "punchy_pe",
         ];
         assert_eq!(channel, expected.into_iter().collect());
         let index = horizon_mod_package::index::Index::parse(&older_catalog()).unwrap();

@@ -417,7 +417,9 @@ impl Game<'_> {
             .installed
             .retain(|row| !mods.iter().any(|m| m.id == row.id));
         for m in mods {
-            let settings = self.old_native_settings(&m.id);
+            let mut settings = self.old_native_settings(&m.id);
+            // Horizon PE: and its config files' values, or its On switch (auto_settings.rs).
+            self.auto_settings(&m.id, &mut settings);
             let mappings = m
                 .keys
                 .iter()

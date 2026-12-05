@@ -469,6 +469,10 @@ const NEW_MODS_1_1_2: &[(&str, &str)] = &[
         "hold Use with a block: every new spot you look at gets one",
     ),
     (
+        "actions_stuff_pe",
+        "hands that climb, swim, glide, flinch and ride, as in Actions & Stuff",
+    ),
+    (
         "block_counter",
         "the blocks you broke, this session and in all",
     ),
@@ -487,6 +491,10 @@ const NEW_MODS_1_1_2: &[(&str, &str)] = &[
     (
         "low_health_alert",
         "red edges and a heartbeat when your health runs low",
+    ),
+    (
+        "punchy_pe",
+        "sword combos, mining clips and lively items, as in Punchy!",
     ),
 ];
 

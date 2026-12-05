@@ -645,6 +645,9 @@ impl Game<'_> {
                     self.list_copied_native_mods();
                     // Horizon PE: the old mods' buttons as they are now (native_compat.rs).
                     self.refresh_old_native_pages();
+                    // Horizon PE: every code mod's page with its config files' values or its
+                    // On switch, so each has settings (auto_settings.rs).
+                    self.auto_settings_all();
                     self.ui.options.layout_changed();
                 }
                 Event::ModToggled(i) => self.mod_toggled(i),

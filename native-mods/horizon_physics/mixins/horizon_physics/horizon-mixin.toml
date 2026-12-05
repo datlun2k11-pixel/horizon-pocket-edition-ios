@@ -1,6 +1,6 @@
 [mod]
 id = "horizon_physics"
-version = "0.20.10"
+version = "0.20.11"
 priority = 100
 
 [compatibility]
@@ -141,6 +141,43 @@ kind = "HEAD"
 cancellable = true
 target = "horizon_client_lib::mobs::render::render_with"
 helper = "mob.rs"
+bindings = [
+  { name = "m", ty = "&Mob", value = "m" },
+  { name = "alpha", ty = "f32", value = "alpha" },
+  { name = "camera", ty = "glam::DVec3", value = "camera" },
+  { name = "atlas", ty = "Atlas", value = "atlas" },
+  { name = "light", ty = "u32", value = "light" },
+  { name = "data", ty = "&MobData", value = "data" },
+  { name = "extra", ty = "&[(&Part, [f32; 4], u32, u32, bool)]", value = "extra" },
+  { name = "out", ty = "&mut Vec<Vertex>", value = "&mut *out" },
+]
+
+# Horizon PE (0.20.11): the world's mobs are not drawn through `render_with` (only the
+# inventory's and the mount screen's previews are): on the GPU (`render_skinned`, an ordinary
+# mob) or on the CPU (`render_with_hidden`, players, armour, a modded or glowing mob). A mob
+# killed in the world was never captured, so no ragdoll came; both take the same hook now.
+[[injection]]
+id = "mob_skinned"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client_lib::mobs::render::render_skinned"
+helper = "mob_skinned.rs"
+bindings = [
+  { name = "m", ty = "&Mob", value = "m" },
+  { name = "alpha", ty = "f32", value = "alpha" },
+  { name = "camera", ty = "glam::DVec3", value = "camera" },
+  { name = "atlas", ty = "Atlas", value = "atlas" },
+  { name = "light", ty = "u32", value = "light" },
+  { name = "data", ty = "&MobData", value = "data" },
+  { name = "out", ty = "&mut Vec<Vertex>", value = "&mut *out" },
+]
+
+[[injection]]
+id = "mob_hidden"
+kind = "HEAD"
+cancellable = true
+target = "horizon_client_lib::mobs::render::render_with_hidden"
+helper = "mob_hidden.rs"
 bindings = [
   { name = "m", ty = "&Mob", value = "m" },
   { name = "alpha", ty = "f32", value = "alpha" },

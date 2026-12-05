@@ -8,6 +8,12 @@
    "sha256": "native-mods",
    "version": "1.0.0"
   },
+  "actions_stuff_pe": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.0"
+  },
   "appleskin": {
    "route": "fast",
    "sha256": "native-mods",
@@ -159,7 +165,7 @@
   "horizon_physics": {
    "route": "full",
    "sha256": "native-mods",
-   "version": "0.20.10"
+   "version": "0.20.11"
   },
   "inventory_profiles": {
    "route": "fast",
@@ -222,6 +228,12 @@
    "route": "full",
    "sha256": "native-mods",
    "version": "1.1.1"
+  },
+  "punchy_pe": {
+   "channel": "hnmod",
+   "route": "full",
+   "sha256": "native-mods",
+   "version": "1.0.0"
   },
   "rarity_borders": {
    "route": "fast",

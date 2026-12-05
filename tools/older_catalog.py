@@ -127,6 +127,13 @@ IN_REPO = {
                                  'https://github.com/KadTheHunter/AccurateBlockPlacement-Reborn'),
     'bridgingmod_pe': ('Bridging Mod', 'Bedrock-style bridging: place blocks into the gap you look at, with a preview',
                        ['Horizon PE'], 'MIT', 'https://github.com/squeeglii/BridgingMod'),
+    # Horizon PE (2026-12-05): first-person animations after Punchy! and the Actions & Stuff
+    # add-on, written anew (both originals are ARR or paid: none of their files are used).
+    'punchy_pe': ('Punchy PE', 'Sword combos, mining clips by tool, chewing, lantern swing and idle inspect',
+                  ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
+    'actions_stuff_pe': ('Actions & Stuff PE',
+                         'Hands that climb, swim, crawl, glide, flail, flinch, shiver and ride',
+                         ['Horizon PE'], 'MIT', 'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
 }
 
 # Horizon PE: a mod the registry names by its repository, by the name its README gives it.
