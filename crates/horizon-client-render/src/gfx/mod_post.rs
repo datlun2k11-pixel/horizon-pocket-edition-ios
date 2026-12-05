@@ -887,18 +887,6 @@ impl ModPost {
         self.atlas = Some((views, sampler.clone()));
     }
 
-    /// Whether `version` of a source (with the atlas's bindings, with a history) is built: `prepare` would draw that
-    /// pass itself, not one standing in for it.
-    #[cfg(test)]
-    fn ready(&self, version: u64, atlas: bool, history: bool) -> bool {
-        let key = Key {
-            version,
-            atlas,
-            history,
-        };
-        self.passes.get(key).is_some()
-    }
-
     /// What `render.post-ready` answers for `version` (`Passes::answered`): a frame given it is drawn with it or
     /// with its other quality, or its build failed.
     pub fn settled(&self, version: u64, atlas: bool, history: bool) -> bool {
