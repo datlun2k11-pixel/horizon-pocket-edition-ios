@@ -33,6 +33,18 @@ const ENABLED: &str = "horizon_pe.auto.enabled";
 const MOST: usize = 240;
 /// The longest string value shown.
 const LONGEST: usize = 48;
+/// A config file's title row's tooltip: key, English, Vietnamese.
+const FILE_TIP: (&str, &str, &str) = (
+    "horizon_pe.auto_settings.file.tooltip",
+    "Changes are written into the file at once; the mod reads them within a second.",
+    "Thay đổi được ghi ngay vào tệp; mod đọc lại trong vòng một giây.",
+);
+/// The On switch's tooltip: key, English, Vietnamese.
+const ENABLED_TIP: (&str, &str, &str) = (
+    "horizon_pe.auto_settings.enabled.tooltip",
+    "The same switch as on the Mods list. This mod has no other settings or config files.",
+    "Giống công tắc ở danh sách Mods. Mod này chưa có cài đặt hay tệp cấu hình nào khác.",
+);
 
 fn vietnamese() -> bool {
     horizon_client::lang::code()
@@ -208,7 +220,12 @@ fn hint_of(comments: &[String]) -> Hint {
 /// None's side filled in later.
 fn parse_range(text: &str) -> Option<(f64, f64)> {
     let text = text.trim().trim_start_matches('[').trim_end_matches(']');
-    let number = |s: &str| s.trim().trim_end_matches(['d', 'f', 'D', 'F']).parse::<f64>().ok();
+    let number = |s: &str| {
+        s.trim()
+            .trim_end_matches(['d', 'f', 'D', 'F'])
+            .parse::<f64>()
+            .ok()
+    };
     if let Some(min) = text.strip_prefix('>') {
         let min = number(min.trim_start_matches('='))?;
         return Some((min, f64::INFINITY));
@@ -343,7 +360,10 @@ fn read_properties(text: &str) -> Vec<Entry> {
             comments.clear();
             continue;
         }
-        if let Some(c) = trimmed.strip_prefix('#').or_else(|| trimmed.strip_prefix('!')) {
+        if let Some(c) = trimmed
+            .strip_prefix('#')
+            .or_else(|| trimmed.strip_prefix('!'))
+        {
             comments.push(c.trim().to_owned());
             continue;
         }
@@ -417,11 +437,9 @@ fn humanize(key: &str) -> String {
 /// 10, 64 on 0 to 100), which stays the same while the player moves it within it.
 fn guessed_range(value: f64, integer: bool) -> (f64, f64) {
     let magnitude = value.abs().max(if integer { 1.0 } else { 0.5 });
-    let top = 10f64.powf((magnitude + f64::EPSILON).log10().ceil()).max(if integer {
-        10.0
-    } else {
-        1.0
-    });
+    let top = 10f64
+        .powf((magnitude + f64::EPSILON).log10().ceil())
+        .max(if integer { 10.0 } else { 1.0 });
     let top = if top <= magnitude { top * 10.0 } else { top };
     if value < 0.0 { (-top, top) } else { (0.0, top) }
 }
@@ -431,8 +449,16 @@ fn slider(value: f64, integer: bool, hint: &Hint) -> (f64, f64, f64) {
     let (guess_min, guess_max) = guessed_range(value, integer);
     let (mut min, mut max) = match hint.range {
         Some((a, b)) => (
-            if a.is_finite() { a } else { guess_min.min(b - guess_max.abs()) },
-            if b.is_finite() { b } else { a.max(0.0) + guess_max.max(value * 2.0) },
+            if a.is_finite() {
+                a
+            } else {
+                guess_min.min(b - guess_max.abs())
+            },
+            if b.is_finite() {
+                b
+            } else {
+                a.max(0.0) + guess_max.max(value * 2.0)
+            },
         ),
         None => (guess_min, guess_max),
     };
@@ -557,9 +583,7 @@ fn write_toml(text: &str, path: &[String], value: &Value) -> Option<String> {
             let header = &header[..value_end(header)];
             section = section_path(header.trim().trim_end_matches(']'));
             in_array = false;
-        } else if !in_array
-            && let Some((key, rest)) = line.split_once('=')
-        {
+        } else if !in_array && let Some((key, rest)) = line.split_once('=') {
             let mut full = section.clone();
             full.extend(section_path(key));
             if full == path {
@@ -572,7 +596,11 @@ fn write_toml(text: &str, path: &[String], value: &Value) -> Option<String> {
                 } else {
                     ""
                 };
-                let tail = if tail.is_empty() { trail.trim_end_matches(['\n', '\r']) } else { tail };
+                let tail = if tail.is_empty() {
+                    trail.trim_end_matches(['\n', '\r'])
+                } else {
+                    tail
+                };
                 replaced = Some(format!(
                     "{key}={lead}{}{}{tail}{newline}",
                     toml_text(value),
@@ -641,16 +669,17 @@ fn write_properties(text: &str, key: &str, value: &Value) -> Option<String> {
 
 /// The page's value of a setting as the file's value, of the kind the file had.
 fn value_from(setting: &NativeSettingValue, was: &Value) -> Option<Value> {
+    use NativeSettingValue as V;
     Some(match (setting, was) {
-        (NativeSettingValue::Toggle(on), _) => Value::Bool(*on),
-        (NativeSettingValue::Range { value, .. }, Value::Int(_)) => Value::Int(value.round() as i64),
-        (NativeSettingValue::Range { value, .. }, _) => Value::Float(*value),
-        (NativeSettingValue::Choice { options, index }, _) => Value::Text(options.get(*index)?.clone()),
-        (NativeSettingValue::Color(rgb), Value::Text(old)) => {
+        (V::Toggle(on), _) => Value::Bool(*on),
+        (V::Range { value, .. }, Value::Int(_)) => Value::Int(value.round() as i64),
+        (V::Range { value, .. }, _) => Value::Float(*value),
+        (V::Choice { options, index }, _) => Value::Text(options.get(*index)?.clone()),
+        (V::Color(rgb), Value::Text(old)) => {
             let prefix = if old.starts_with('#') { "#" } else { "0x" };
             Value::Text(format!("{prefix}{rgb:06X}"))
         }
-        (NativeSettingValue::Color(rgb), _) => Value::Int(i64::from(*rgb)),
+        (V::Color(rgb), _) => Value::Int(i64::from(*rgb)),
     })
 }
 
@@ -668,7 +697,8 @@ impl Game<'_> {
         let mut shown = 0;
         for file in owned_files(&dir, mod_id) {
             let path = dir.join(&file);
-            let (Some(format), Ok(text)) = (format_of(&path), std::fs::read_to_string(&path)) else {
+            let readable = format_of(&path).zip(std::fs::read_to_string(&path).ok());
+            let Some((format, text)) = readable else {
                 continue;
             };
             let rows: Vec<NativeSetting> = read_entries(format, &text)
@@ -686,11 +716,7 @@ impl Game<'_> {
                     "— {} {file} —",
                     say("horizon_pe.auto_settings.file", "Config file", "Tệp cấu hình")
                 ),
-                tooltip: Some(say(
-                    "horizon_pe.auto_settings.file.tooltip",
-                    "Changes are written into the file at once; the mod reads them within a second.",
-                    "Thay đổi được ghi ngay vào tệp; mod đọc lại trong vòng một giây.",
-                )),
+                tooltip: Some(say(FILE_TIP.0, FILE_TIP.1, FILE_TIP.2)),
                 value: NativeSettingValue::Choice {
                     options: vec![String::new()],
                     index: 0,
@@ -702,11 +728,7 @@ impl Game<'_> {
             settings.push(NativeSetting {
                 key: ENABLED.into(),
                 label: say("horizon_pe.auto_settings.enabled", "Enabled", "Bật mod"),
-                tooltip: Some(say(
-                    "horizon_pe.auto_settings.enabled.tooltip",
-                    "The same switch as on the Mods list. This mod has no other settings or config files yet.",
-                    "Giống công tắc ở danh sách Mods. Mod này chưa có cài đặt hay tệp cấu hình nào khác.",
-                )),
+                tooltip: Some(say(ENABLED_TIP.0, ENABLED_TIP.1, ENABLED_TIP.2)),
                 value: NativeSettingValue::Toggle(self.on(mod_id)),
             });
         }
@@ -733,15 +755,16 @@ impl Game<'_> {
             }
             return true;
         }
-        let Some((file, path)) = key.strip_prefix(CFG).and_then(|k| k.split_once('\u{1f}')) else {
+        let place = key.strip_prefix(CFG).and_then(|k| k.split_once('\u{1f}'));
+        let Some((file, path)) = place else {
             return true;
         };
         let path: Vec<String> = path.split('\u{1e}').map(str::to_owned).collect();
         let dir = Self::auto_config_dir();
         let owned = mod_api::ConfigPath::new(file).is_ok_and(|p| p.owned_by(&id));
         let full = dir.join(file);
-        let (true, Some(format), Ok(text)) = (owned, format_of(&full), std::fs::read_to_string(&full))
-        else {
+        let readable = format_of(&full).zip(std::fs::read_to_string(&full).ok());
+        let Some((format, text)) = readable.filter(|_| owned) else {
             return true;
         };
         let Some(was) = read_entries(format, &text)
