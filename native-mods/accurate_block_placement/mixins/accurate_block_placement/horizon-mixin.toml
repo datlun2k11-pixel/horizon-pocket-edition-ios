@@ -50,14 +50,14 @@ bindings = [
   { name = "button", ty = "usize", value = "button" },
 ]
 
-# Pinned: Minecraft.handleKeybinds's `rightClickDelay == 0` for a held Use, in the window joined
-# to a world (every single-player world, LAN and servers): 0 when the view came to a new spot.
+# Pinned: Minecraft.handleKeybinds, in the window joined to a world (every single-player world,
+# LAN and servers), before it reads the held Use's timer (`rightClickDelay == 0`): the timer is
+# 0 when the view came to a new spot for the block in hand.
 [[injection]]
 id = "delay"
-kind = "RETURN"
-target = "horizon_client::game::remote::<RemoteInputWorld<'_, '_> as horizon_client::interaction_input::InteractionWorld>::use_delay"
+kind = "HEAD"
+target = "horizon_client::game::remote::Game<'_>::remote_handle_input"
 helper = "delay.rs"
 bindings = [
-  { name = "world", ty = "&RemoteInputWorld<'_, '_>", value = "self" },
-  { name = "value", ty = "u32", value = "$value" },
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
 ]
