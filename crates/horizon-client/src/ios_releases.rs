@@ -109,12 +109,23 @@ pub fn update_in(releases: &serde_json::Value, edition: Edition, current: &str) 
         if !newer(version, current) || best.as_ref().is_some_and(|b| !newer(version, &b.version)) {
             continue;
         }
+        // Horizon PE: a release of this edition can carry builds beside its own (the no-mods
+        // build, `...NoMods...`): the edition's own .ipa is the one offered, whatever order
+        // GitHub lists them in.
         let Some(ipa) = release["assets"].as_array().and_then(|assets| {
-            assets.iter().find(|a| {
+            let ipa = |a: &&serde_json::Value| {
                 a["name"]
                     .as_str()
                     .is_some_and(|n| n.ends_with(".ipa") && n.len() > 4)
-            })
+            };
+            let beside = |a: &&serde_json::Value| {
+                a["name"].as_str().is_some_and(|n| n.contains("NoMods"))
+            };
+            assets
+                .iter()
+                .filter(ipa)
+                .find(|a| !beside(a))
+                .or_else(|| assets.iter().find(ipa))
         }) else {
             continue;
         };
@@ -249,6 +260,25 @@ mod tests {
             None
         );
         assert_eq!(update_in(&json!([]), EDITION, "1.0.0"), None);
+    }
+
+    #[test]
+    fn the_editions_own_ipa_is_offered_before_the_no_mods_one() {
+        let mut both = release(
+            "v1.1.6-shared-worlds-mods",
+            "HorizonPE-1.1.6-SharedWorldsNoMods-unsigned.ipa",
+        );
+        both["assets"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({
+                "name": "HorizonPE-1.1.6-SharedWorldsMods-unsigned.ipa",
+                "browser_download_url": "https://example.test/mods.ipa",
+                "size": 1,
+            }));
+        let releases = json!([both]);
+        let update = update_in(&releases, Edition::SharedWorldsMods, "1.1.5").unwrap();
+        assert_eq!(update.name, "HorizonPE-1.1.6-SharedWorldsMods-unsigned.ipa");
     }
 
     /// This branch is Horizon PE: Shared Worlds + Mods; `main` has this test say Horizon PE,

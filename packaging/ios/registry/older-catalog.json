@@ -743,14 +743,14 @@
    ],
    "versions": [
     {
-     "version": "1.0.0",
+     "version": "1.0.1",
      "api": "native-1/fdc87aecdbd116bf1e08adcd062fcbaea8c2e2ca/5a64af938ec86b00d53d16a408aabc0038fb3e57",
      "game": "26.3",
      "file": {
-      "name": "freecam-1.0.0.hnmod",
-      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/freecam-1.0.0.hnmod",
-      "size": 8784,
-      "sha256": "4c465449a22d66fbcc24009baf393249a9a9040ea5bfc987999b438a436e3cd6"
+      "name": "freecam-1.0.1.hnmod",
+      "url": "https://raw.githubusercontent.com/{repo}/{ref}/packaging/ios/older-bundles/freecam-1.0.1.hnmod",
+      "size": 9802,
+      "sha256": "b5195b5ce2980900c70c454a70a988a02bc2fcd08a7476c4b2a6ab9545ae700e"
      }
     }
    ],
