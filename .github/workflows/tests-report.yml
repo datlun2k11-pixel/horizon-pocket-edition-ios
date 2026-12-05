@@ -60,6 +60,7 @@ jobs:
           run cargo test -p horizon-mod-api-gen --lib -- patch::applied_returns::
           # The same three Options tests on the commit this branch was made from: whether a
           # failure of theirs is this branch's.
+          git fetch -q --depth 1 origin d4dbc496b5e13c7921f6ace0bce6cb1ad38250c6
           git -c advice.detachedHead=false checkout -q d4dbc496b5e13c7921f6ace0bce6cb1ad38250c6 -- crates/horizon-client-render
           run cargo test -p horizon-client-render --lib -- options_ui::tests::horizon_option_pages_follow_the_language options_ui::tests::extras_from_horizon_settings_edit_shared_settings_and_return options_ui::tests::horizon_pages_slider_and_wheel_parity
           git checkout -q HEAD -- crates/horizon-client-render
