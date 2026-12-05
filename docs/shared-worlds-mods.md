@@ -43,6 +43,18 @@ or open it to change its settings and keys. Their sources, as built, are in the 
 | Death Coordinates | 1.0.0 | Remembers where you died (each world), tells it in the chat and shows it in a corner with the distance and direction | this fork | MIT | [`native-mods/death_coords`](../native-mods/death_coords) |
 | Durability Notifier | 1.0.0 | A line and a sound when a tool, weapon or armour piece wears down, and again before it breaks | this fork | MIT | [`native-mods/durability_notifier`](../native-mods/durability_notifier) |
 | Day Clock | 1.0.0 | The world's day number and time of day in a corner, with the real time if wanted | this fork | MIT | [`native-mods/day_clock`](../native-mods/day_clock) |
+| LiteMiner | 1.0.0 | Press K (or a touch button bound to K) and mine: the vein, a tunnel, a staircase or a 3x3 comes with it; Scroll Up / Scroll Down change the shape while it is on (after Liteminer by Kaf) | bartekchomik26-dotcom (port of iamkaf's Liteminer); changed here | MIT | [`native-mods/liteminer`](../native-mods/liteminer) |
+
+### The HNMod channel
+
+Not in every build: the Catalog's **HNMod** filter (Mods shelf) lists these `.hnmod` mods made for
+this edition, with LiteMiner; Install one, then Build, and the build service compiles it in.
+
+| Mod | Version | What it does | Author | Licence | Source |
+| --- | --- | --- | --- | --- | --- |
+| Block Counter | 1.0.0 | The blocks you broke, this session and in all, in a corner | this fork | MIT | [`native-mods/block_counter`](../native-mods/block_counter) |
+| Low Health Alert | 1.0.0 | Red pulsing edges, a line and a heartbeat when your health runs low | this fork | MIT | [`native-mods/low_health_alert`](../native-mods/low_health_alert) |
+| FPS & CPS HUD | 1.0.0 | Frames a second coloured by how smooth, the 1% low and clicks a second | this fork | MIT | [`native-mods/fps_hud`](../native-mods/fps_hud) |
 
 Nine of them differ from their authors' releases here, each marked "Horizon PE" in its source:
 Coordinates HUD, Armor Status and Enchantment Hints ([below](#what-was-changed-in-three-mods)), and
@@ -161,7 +173,7 @@ In a fork, **Actions > ios > Run workflow**, **Use workflow from** `shared-world
 and keep the unsigned .ipa**, and put this in **Native mods to build in**:
 
 ```
-appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoom block_debris sound_physics freecam freelook vein_miner footsteps lively_hands death_coords durability_notifier day_clock
+appleskin armor_status biomecompass connected_textures coords_hud dynamiclights enchantmenthints jade rightharvest shulker_peek smartf3 status_effect_hud treefall waymap zoom block_debris sound_physics freecam freelook vein_miner footsteps lively_hands death_coords durability_notifier day_clock liteminer
 ```
 
 A mod id that is a folder of `native-mods/` is built from that folder (these fifteen, as changed

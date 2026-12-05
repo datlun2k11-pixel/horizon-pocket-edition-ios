@@ -325,7 +325,9 @@ impl Game<'_> {
     /// game (and lower-priority hooks) break the block as usual. Only the
     /// game that owns the world fells (not a window joined to a server).
     pub(super) fn treefall_break_block(&mut self, pos: Position) -> Option<Result<()>> {
-        if !on(self) || self.remote.is_some() {
+        // Horizon PE: while Horizon Physics brings down what lost its support, it fells the
+        // tree (it tips over as whole blocks); felling it here first left it nothing to do.
+        if !on(self) || self.remote.is_some() || horizon_client::mod_presence::horizon_physics_collapse() {
             return None;
         }
         let config = config(self);
@@ -343,7 +345,7 @@ impl Game<'_> {
     /// game's own value. Asked by the game that owns the world and, in single
     /// player, by the window as it mines too, so both cut as slowly.
     pub(super) fn treefall_destroy_progress(&self, pos: Position) -> Option<f32> {
-        if MEASURING.get() || !on(self) {
+        if MEASURING.get() || !on(self) || horizon_client::mod_presence::horizon_physics_collapse() {
             return None;
         }
         let config = config(self);
