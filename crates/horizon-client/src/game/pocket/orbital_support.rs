@@ -196,7 +196,9 @@ thread_local! {
     static ORBITAL_CONTENT_HMOD: RefCell<Option<&'static [u8]>> = const { RefCell::new(None) };
 }
 
-impl super::mods::ModsState {
+use super::mods::ModsState;
+
+impl ModsState {
     /// Hook point called at the end of `ModsState::select` so `orbital` can register its
     /// embedded `orbital-content.hmod` before startup package installation seals.
     pub(crate) fn orbital_after_select(&mut self, game_dir: &Path) {
