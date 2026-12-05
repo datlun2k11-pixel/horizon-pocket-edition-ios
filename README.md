@@ -49,13 +49,13 @@ Pick one. They are the same game; each adds to the one before it.
 | --- | --- | --- |
 | **Horizon PE** | You play alone, on servers, or with friends by invite code | [**1.1.4**](https://github.com/shopifygav222/horizon-pocket-edition-ios/releases/download/v1.1.4/HorizonPE-1.1.4.ipa) |
 | **Shared Worlds** | Your group wants one world any of you can open, and voice chat in it | [**1.1.4**](https://github.com/shopifygav222/horizon-pocket-edition-ios/releases/download/v1.1.4-shared-worlds/HorizonPE-1.1.4-SharedWorlds.ipa) |
-| **Shared Worlds + Mods** | You want that, plus 15 mods ready from the first start | [**1.1.4**](https://github.com/shopifygav222/horizon-pocket-edition-ios/releases/download/v1.1.4-shared-worlds-mods/HorizonPE-1.1.4-SharedWorlds-Mods.ipa) |
+| **Shared Worlds + Mods** | You want that, plus 22 mods ready from the first start | [**1.1.5**](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.5-shared-worlds-mods/HorizonPE-1.1.5-SharedWorldsMods-unsigned.ipa) |
 
-**This fork** ([vetcuongje-boop](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios))
-releases its own Shared Worlds + Mods with more built-in mods (Sound Physics with distant echo,
-Block Debris, Freecam, Freelook, Vein Miner, Footsteps, Lively Hands). Its official release is
-[**1.1.5**](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/download/v1.1.5-shared-worlds-mods/HorizonPE-1.1.5-SharedWorldsMods-unsigned.ipa)
-(Horizon PE 1.1.4 synced in; [its release page](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/latest)).
+**1.1.5 is the official release**, built by this fork
+([vetcuongje-boop](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios)): Horizon PE 1.1.4
+synced in, with more built-in mods (Sound Physics with distant echo, Block Debris, Freecam,
+Freelook, Vein Miner, Footsteps, Lively Hands) ([its release page](https://github.com/vetcuongje-boop/horizon-pocket-edition-ios/releases/latest)).
+It comes as Shared Worlds + Mods only; Horizon PE and Shared Worlds are at 1.1.4.
 An app installed from it is offered the fork's next release when it comes out.
 
 You can switch later: install another edition over the app and your worlds, settings and
