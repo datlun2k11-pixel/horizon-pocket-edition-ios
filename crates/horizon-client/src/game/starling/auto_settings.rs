@@ -714,7 +714,11 @@ impl Game<'_> {
                 key: HEADER.into(),
                 label: format!(
                     "— {} {file} —",
-                    say("horizon_pe.auto_settings.file", "Config file", "Tệp cấu hình")
+                    say(
+                        "horizon_pe.auto_settings.file",
+                        "Config file",
+                        "Tệp cấu hình"
+                    )
                 ),
                 tooltip: Some(say(FILE_TIP.0, FILE_TIP.1, FILE_TIP.2)),
                 value: NativeSettingValue::Choice {
@@ -850,7 +854,10 @@ mod tests {
         assert_eq!(entries[0].value, Value::Bool(true));
         assert_eq!(entries[1].hint.range, Some((0.0, 100.0)));
         assert_eq!(entries[3].hint.allowed, ["LEFT", "RIGHT"]);
-        let rows: Vec<_> = entries.iter().filter_map(|e| setting_of("x.toml", e)).collect();
+        let rows: Vec<_> = entries
+            .iter()
+            .filter_map(|e| setting_of("x.toml", e))
+            .collect();
         assert_eq!(rows[0].label, "Client › Show Hud");
         assert_eq!(
             rows[1].value,
@@ -861,7 +868,10 @@ mod tests {
                 value: 75.0
             }
         );
-        assert!(matches!(rows[3].value, NativeSettingValue::Choice { index: 0, .. }));
+        assert!(matches!(
+            rows[3].value,
+            NativeSettingValue::Choice { index: 0, .. }
+        ));
         assert_eq!(rows[4].value, NativeSettingValue::Color(0xFF0000));
     }
 
