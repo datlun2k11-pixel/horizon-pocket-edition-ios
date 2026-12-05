@@ -1,6 +1,6 @@
 name: release-add-plain
 run-name: Put ${{ inputs.name }} on ${{ inputs.tag }} · from run ${{ inputs.run_id }}
-# Puts an .ipa an iOS build kept (an `ios` run, or an `ios-mods-check` run that calls it) on an
+# Puts an .ipa an iOS build kept (an `ios` run, an `ios-mods-check` run, or a `mod-build` run) on an
 # existing release, under the given name: the plain 1.1.6 beta (no mods built in) and the Mods one
 # beside it. A file of that name already there is replaced only with `replace`; no other file is
 # touched, and the release's pre-release / latest state is left as it is (unlike fork-release.yml,
@@ -66,7 +66,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -D dist -p "horizon-pe-ios-*"
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -D dist -p "horizon-pe-ios-*" -p "mod-build-*"
           ipa=$(find dist -name '*.ipa' | head -1)
           [ -n "$ipa" ] || { echo "::error::run $RUN_ID kept no .ipa"; exit 1; }
           mv "$ipa" "$NAME"
