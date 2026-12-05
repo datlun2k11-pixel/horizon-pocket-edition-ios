@@ -247,14 +247,14 @@ fn needs_full_in(list: &std::collections::BTreeMap<String, Older>, mods: &[Strin
 /// The most mods a build takes (the service's own limit is its to change; this is the app's).
 pub const MOST_MODS: usize = 24;
 
-/// This fork's own mod builds service (packaging/mod-builds-worker/HUONG-DAN.md), for a build
-/// made where the repository's `HORIZON_MOD_BUILDS_URL` variable is not set: the address its
+/// This fork's own mod builds service (packaging/mod-builds-worker/HUONG-DAN.md), asked before
+/// the repository's `HORIZON_MOD_BUILDS_URL` variable (a wrong one can't hide it): the address its
 /// Cloudflare Worker answers at, with no slash at its end.
 const FORK_SERVICE: &str = "https://horizon-pe-mod-builds.vetcuongje.workers.dev";
 
 /// The service's address, without a slash at its end; None when this build has none.
 pub fn service() -> Option<&'static str> {
-    address(BUILT_WITH).or_else(|| address(Some(FORK_SERVICE)))
+    address(Some(FORK_SERVICE)).or_else(|| address(BUILT_WITH))
 }
 
 fn address(built_with: Option<&'static str>) -> Option<&'static str> {
