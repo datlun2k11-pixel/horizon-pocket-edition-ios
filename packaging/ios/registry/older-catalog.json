@@ -192,7 +192,7 @@
   {
    "id": "chat_animation",
    "kind": "native-mod",
-   "name": "ChatAnimationHorizon",
+   "name": "Chat Animation",
    "summary": "New chat messages and the chat's input field slide and fade in smoothly",
    "description": "A smoother chat:\n\n- **New messages slide up** into place, easing out, while the new message fades in.\n- **The input field slides up** from the bottom of the screen when you open the chat.\n- **The coloured indicator line** at the left of some messages can be hidden.\n\n## On a phone\n\nOptions > Mods > Chat Animation has its settings: each animation on or off and how long it takes (0 to 750 ms). It also adds a Chat Animation Settings button on the Options screen.\n\n## Good to know\n\nIt needs the whole game built: a build with it takes 30 to 60 minutes, not about 5. Inspired by Ezzenix's Chat Animation; none of its code.",
    "authors": [
@@ -820,7 +820,7 @@
   {
    "id": "horizon_physics",
    "kind": "native-mod",
-   "name": "PhysicsModHorizon",
+   "name": "Horizon Physics",
    "summary": "PhysicsMod-style physics: crumbling blocks, ragdolls, collapsing trees, smoke, snow and waves",
    "description": "PhysicsMod-style physics, written from scratch for Horizon:\n\n- **Crumbling blocks**: a broken block falls apart into pieces of its own texture that tumble, bounce and pile up.\n- **Collapsing**: cut a tree's trunk and it tips over; take a bridge's pillar and the bridge comes down.\n- **Mob ragdolls**, **item physics**, **explosions** that throw blocks, **smoke and fire**, **snow** that keeps footprints, **ropes** and **cloth capes**, and **water** with real waves.\n\n## On a phone\n\nA Physics Settings button on the Options screen opens its own screen, with a live picture of each category. A quick setup shows on the title screen the first time.\n\n## Good to know\n\nIt is heavy work for a phone: start with the light presets. Do not use it together with this edition's Physics or Block Debris. It needs the whole game built: a build with it takes 30 to 60 minutes.",
    "authors": [

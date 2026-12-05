@@ -104,6 +104,9 @@ IN_REPO = {
                    'https://github.com/vetcuongje-boop/horizon-pocket-edition-ios'),
 }
 
+# Horizon PE: a mod the registry names by its repository, by the name its README gives it.
+NAMES = {'chat_animation': 'Chat Animation', 'horizon_physics': 'Horizon Physics'}
+
 # Horizon PE: each mod's name, summary and description in Vietnamese
 # (packaging/ios/registry/older-descriptions-vi.json: {id: {name, summary, description}}), shown
 # while the game's language is Vietnamese (mod_builds::older_catalog); a mod without them is
@@ -196,7 +199,7 @@ def main():
             entry = next((v for v in project['versions'] if v['version'] == version), None)
             if not entry:
                 raise SystemExit(f'older_catalog: registry/older.json has no {mod} {version}')
-            name, source, file = project['name'], project['source'], entry['file']
+            name, source, file = NAMES.get(mod, project['name']), project['source'], entry['file']
             api = entry.get('api', '') or apis.get(mod, '')
             if not api.startswith('native-1/') or entry.get('game') != GAME:
                 raise SystemExit(f'older_catalog: registry/older.json gives {mod} {version} no native api for {GAME}')
