@@ -249,8 +249,8 @@ pub const MOST_MODS: usize = 24;
 
 /// This fork's own mod builds service (packaging/mod-builds-worker/HUONG-DAN.md), for a build
 /// made where the repository's `HORIZON_MOD_BUILDS_URL` variable is not set: the address its
-/// Cloudflare Worker answers at, with no slash at its end. Empty: none yet.
-const FORK_SERVICE: &str = "";
+/// Cloudflare Worker answers at, with no slash at its end.
+const FORK_SERVICE: &str = "https://horizon-pe-mod-builds.vetcuongje.workers.dev";
 
 /// The service's address, without a slash at its end; None when this build has none.
 pub fn service() -> Option<&'static str> {
