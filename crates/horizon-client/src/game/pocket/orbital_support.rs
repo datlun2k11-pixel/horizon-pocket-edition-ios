@@ -1541,6 +1541,12 @@ fn download_and_extract_sounds(pack_dir: &Path, stamp: &Path) -> Result<(), Stri
 }
 
 impl Game<'_> {
+    /// Hook point called at the end of `draw_screen_with_post_hook` (after `batch.blur_at` and
+    /// `ScreenEvent.Render.Post`) so Orbital's closing-wheel linger overlay stays sharp.
+    pub(crate) fn orbital_after_screen_post(&self, batch: &mut horizon_client::hud::HudBatch) {
+        let _ = batch;
+    }
+
     /// Touch tap on Orbital's loaded-laser plate over the hotbar while holding `orbital:designator`
     /// opens the Uplink laser wheel directly on phones/tablets without needing a physical keyboard.
     #[allow(dead_code)]

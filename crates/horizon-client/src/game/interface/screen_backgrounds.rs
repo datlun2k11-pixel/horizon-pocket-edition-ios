@@ -196,6 +196,7 @@ impl Game<'_> {
         if let Some(view) = self.screen_render_view(batch) {
             self.screen_render_end(batch, &view);
         }
+        self.orbital_after_screen_post(batch);
     }
     /// `ScreenEvent.Render.Pre` for the open screen: whether it draws.
     /// Background and Foreground are reported by the screen while drawing.

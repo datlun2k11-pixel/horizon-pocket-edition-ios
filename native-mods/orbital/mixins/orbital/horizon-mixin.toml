@@ -171,8 +171,8 @@ bindings = [
 
 [[injection]]
 id = "post_blur_draw"
-kind = "TAIL"
-target = "horizon_client::game::screen_backgrounds::Game<'_>::draw_screen_with_post_hook"
+kind = "HEAD"
+target = "horizon_client::game::orbital_support::Game<'_>::orbital_after_screen_post"
 helper = "post_blur_draw.rs"
 bindings = [
   { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
