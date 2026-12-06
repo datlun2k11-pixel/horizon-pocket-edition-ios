@@ -1,5 +1,3 @@
-/// The physics water colour, asked for every biome: the mesher reads it at
-/// mesh time, and `refresh_biome_colors` rebuilds the terrain to apply it.
 fn physics_biome_colors(
     game: &crate::game::Game<'_>,
     biome: &str,
