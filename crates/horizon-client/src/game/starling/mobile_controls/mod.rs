@@ -119,11 +119,12 @@ impl Game<'_> {
                 .into_iter()
                 .chain(self.offhand.as_ref())
                 .any(|s| {
-                    !horizon_client::android_controls::item_uses_on_tap(&s.item)
-                        && self
-                            .items()
-                            .get(&s.item)
-                            .is_some_and(super::remote::item_has_use)
+                    self.native_input.claimant(&s.item).is_some()
+                        || (!horizon_client::android_controls::item_uses_on_tap(&s.item)
+                            && self
+                                .items()
+                                .get(&s.item)
+                                .is_some_and(super::remote::item_has_use))
                 })
     }
     /// iOS: a key from the window's keyboard for a field that has no key path of its own, which
@@ -570,12 +571,19 @@ impl Game<'_> {
         let (voice_on, mic_live) = (self.voice.enabled(), self.voice.mic_on());
         // The mods' buttons (game/pocket/mod_keys.rs): in the editor while a mod they are for is
         // in the app, and there while one is on.
-        use super::mod_keys::{ADD_WAYPOINT, ZOOM};
+        use super::mod_keys::{ADD_WAYPOINT, VOICE_MUTE, ZOOM};
         let zoom_mod = (self.mod_button_built(&ZOOM), self.mod_button_ready(&ZOOM));
         let waypoint_mod = (
             self.mod_button_built(&ADD_WAYPOINT),
             self.mod_button_ready(&ADD_WAYPOINT),
         );
+        let mod_voice_on = (self.lan_port().is_some()
+            || (self.remote.is_some() && self.integrated.is_none()))
+            && self.mod_button_ready(&VOICE_MUTE);
+        if !mod_voice_on {
+            self.mod_keys.mod_voice_muted = false;
+        }
+        let mod_voice_muted = self.mod_keys.mod_voice_muted;
         let (hotbar_surface, hotbar_area, hotbar_gui, hotbar_per_mm) = self.big_hotbar_room(shown);
         if in_menu {
             self.mobile.hotbar.cancel();
@@ -585,10 +593,11 @@ impl Game<'_> {
         (tc.waypoints_in_app, tc.waypoints_available) = waypoint_mod;
         tc.auxiliary_only = self.settings.keypad.enabled;
         tc.shield_available = shield_available;
-        // This edition has voice chat: its microphone is one of the controls (and the editor's).
+        // This edition has voice chat (and native voice mods): its microphone is one of the
+        // controls (and the editor's).
         tc.voice_in_app = true;
-        tc.voice_available = voice_on;
-        tc.voice_muted = !mic_live;
+        tc.voice_available = voice_on || mod_voice_on;
+        tc.voice_muted = if voice_on { !mic_live } else { mod_voice_muted };
         tc.context_use = tc.settings.contextual_interact && context_use;
         tc.goy_rendered_by_ui = true;
         tc.break_progress = breaking;
@@ -686,7 +695,12 @@ impl Game<'_> {
             self.debug_key(KeyCode::F3, KeyAction::Release);
         }
         if voice {
-            self.voice_toggle_mic();
+            if self.voice.enabled() {
+                self.voice_toggle_mic();
+            } else if mod_voice_on && !in_menu {
+                self.mod_keys.mod_voice_muted = !self.mod_keys.mod_voice_muted;
+                self.mod_key_tap(&VOICE_MUTE);
+            }
         }
         self.mod_key_hold("touch", &ZOOM, zoom);
         if waypoints && !in_menu {
@@ -854,6 +868,12 @@ impl Game<'_> {
                 return;
             }
             _ => {}
+        }
+        if t.phase == TouchPhase::Started && self.orbital_hud_touch([b.width, b.height], p) {
+            self.mobile.controls.ignore(t.id);
+            self.audio.play_button_click();
+            self.android_touch_haptic(10);
+            return;
         }
         let in_menu = self.pad_in_menu();
         self.mobile.controls.in_menu =
@@ -1370,10 +1390,24 @@ impl Game<'_> {
             return;
         }
         if name == "mouse.scroll.up" || name == "mouse.scroll.down" {
+            // Horizon PE: one wheel notch, through what the mouse wheel goes through
+            // (game.rs's scroll and `hotbar_step`): a mod made for the old hooks
+            // (`native_wheel`), then a mod's `MouseScrolling` (LiteMiner turns its shape
+            // there), may take it before the hotbar does. Up is the wheel's +1, the slot
+            // before; down its -1, the slot after (both used to go to the slot before).
             if down {
-                let delta = if name == "mouse.scroll.up" { 8.0 } else { 1.0 };
+                let wheel: i32 = if name == "mouse.scroll.up" { 1 } else { -1 };
+                if self.screen_mouse_scrolled([0.0, f64::from(wheel)]) {
+                    return;
+                }
+                if self.hotbar_takes_wheel()
+                    && (self.native_wheel_event(wheel as f32)
+                        || self.hotbar_scroll_canceled([0.0, f64::from(wheel)], [0, wheel]))
+                {
+                    return;
+                }
                 let next = horizon_client::mouse::ScrollWheelHandler::next_selection(
-                    delta,
+                    f64::from(wheel),
                     self.selected as i32,
                     9,
                 );
@@ -1432,9 +1466,19 @@ impl Game<'_> {
         if self.debug_key(key, action) {
             return;
         }
+        if !down {
+            self.touch_key_for_mods(key, false);
+            if self.screen_key_released(key) {
+                return;
+            }
+        } else if self.screen_key_pressed(key, false) {
+            return;
+        }
         self.native_panel_key_event(key, down, false);
         // Horizon PE: and the mods made with the mod API (pocket/touch_mod_keys.rs).
-        self.touch_key_for_mods(key, down);
+        if down {
+            self.touch_key_for_mods(key, true);
+        }
         if self.screen == Screen::Options {
             if down {
                 let _ = self.options_key(key, None);
