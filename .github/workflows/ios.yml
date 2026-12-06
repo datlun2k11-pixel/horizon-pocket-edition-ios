@@ -1,5 +1,7 @@
 name: ios
-run-name: iOS · ${{ inputs.mods && format('native mods {0} · ', inputs.mods) || '' }}${{ inputs.catalog_mods && format('catalog mods {0} · ', inputs.catalog_mods) || '' }}${{ github.sha }}
+# Short: the full native-mods list makes the name (and the concurrency group) too long for a
+# dispatch with many ids; the run's jobs still name what they build.
+run-name: iOS · ${{ inputs.artifact || github.sha }}
 # Horizon Pocket Edition (iOS): Horizon for iPhone and iPad, based on Starling (IOS-SYNC.md), on every push
 # to main:
 #   ipa: `horizon-ios-game` cross-compiled for aarch64-apple-ios and linted; the game files Starling's
