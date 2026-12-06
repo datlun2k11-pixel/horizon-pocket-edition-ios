@@ -373,7 +373,7 @@ fn the_fallback_index_parses() {
             assert!(
                 (v.file.url.starts_with("https://github.com/")
                     && v.file.url.contains("/releases/download/"))
-                    || v.file.url.starts_with(horizon_cosmetics::MOD_MIRROR_FILES),
+                    || v.file.url.starts_with(horizon_friends::MOD_MIRROR_FILES),
                 "{}: {}",
                 p.id,
                 v.file.url

@@ -1549,6 +1549,385 @@ fn draw_player_tag_icon(host: &dyn ClientHost, event: &mut mod_api::RenderPlayer
     )
 
 
+TYPED_PAYLOADS_RS = r'''
+#[allow(dead_code)]
+pub(crate) mod horizon_pe_typed_payloads {
+    use std::marker::PhantomData;
+    use std::sync::Arc;
+
+    pub struct ToServer<T> {
+        id: mod_api::PayloadId,
+        _marker: PhantomData<fn(&T)>,
+    }
+
+    impl<T> Clone for ToServer<T> {
+        fn clone(&self) -> Self {
+            Self {
+                id: self.id.clone(),
+                _marker: PhantomData,
+            }
+        }
+    }
+
+    impl<T> std::fmt::Debug for ToServer<T> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.debug_struct("ToServer").field("id", &self.id).finish()
+        }
+    }
+
+    impl<T: mod_api::PayloadCodec> ToServer<T> {
+        pub fn id(&self) -> &mod_api::PayloadId {
+            &self.id
+        }
+
+        pub fn send(
+            &self,
+            host: &mut dyn mod_api::ClientHost,
+            value: &T,
+        ) -> Result<mod_api::PayloadAccepted, mod_api::PayloadSendError> {
+            let bytes = mod_api::encode_payload(value, 32_767)
+                .map_err(|e| mod_api::PayloadSendError::EncodeFailed(format!("{e:?}")))?;
+            host.send_payload_to_server(&self.id, mod_api::PayloadBytes(bytes))
+        }
+
+        pub fn reply(
+            &self,
+            context: &mut dyn mod_api::IPayloadContext,
+            value: &T,
+        ) -> Result<mod_api::PayloadAccepted, mod_api::PayloadSendError> {
+            let bytes = mod_api::encode_payload(value, 32_767)
+                .map_err(|e| mod_api::PayloadSendError::EncodeFailed(format!("{e:?}")))?;
+            context.reply(&self.id, mod_api::PayloadBytes(bytes))
+        }
+    }
+
+    pub struct ToClient<T> {
+        id: mod_api::PayloadId,
+        _marker: PhantomData<fn(&T)>,
+    }
+
+    impl<T> Clone for ToClient<T> {
+        fn clone(&self) -> Self {
+            Self {
+                id: self.id.clone(),
+                _marker: PhantomData,
+            }
+        }
+    }
+
+    impl<T> std::fmt::Debug for ToClient<T> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.debug_struct("ToClient").field("id", &self.id).finish()
+        }
+    }
+
+    impl<T: mod_api::PayloadCodec> ToClient<T> {
+        pub fn id(&self) -> &mod_api::PayloadId {
+            &self.id
+        }
+
+        pub fn send(
+            &self,
+            host: &mut dyn mod_api::ServerHost,
+            player: mod_api::PlayerRef,
+            value: &T,
+        ) -> Result<mod_api::PayloadAccepted, mod_api::PayloadSendError> {
+            let bytes = mod_api::encode_payload(value, 1_048_576)
+                .map_err(|e| mod_api::PayloadSendError::EncodeFailed(format!("{e:?}")))?;
+            player.send_payload(host, &self.id, mod_api::PayloadBytes(bytes))
+        }
+
+        pub fn reply(
+            &self,
+            context: &mut dyn mod_api::IPayloadContext,
+            value: &T,
+        ) -> Result<mod_api::PayloadAccepted, mod_api::PayloadSendError> {
+            let bytes = mod_api::encode_payload(value, 1_048_576)
+                .map_err(|e| mod_api::PayloadSendError::EncodeFailed(format!("{e:?}")))?;
+            context.reply(&self.id, mod_api::PayloadBytes(bytes))
+        }
+    }
+
+    struct TypedHandler<T, F> {
+        handler: F,
+        _marker: PhantomData<fn() -> T>,
+    }
+
+    impl<T, F> mod_api::IPayloadHandler for TypedHandler<T, F>
+    where
+        T: mod_api::PayloadCodec + 'static,
+        F: Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String> + Send + Sync + 'static,
+    {
+        fn handle(
+            &self,
+            payload: mod_api::PayloadBytes,
+            context: &mut dyn mod_api::IPayloadContext,
+        ) -> Result<(), mod_api::PayloadHandleError> {
+            let value = mod_api::decode_payload::<T>(&payload.0)
+                .map_err(|e| mod_api::PayloadHandleError::Failed(format!("{e:?}")))?;
+            (self.handler)(value, context).map_err(mod_api::PayloadHandleError::Failed)
+        }
+    }
+
+    pub trait PayloadRegistrarTypedExt {
+        fn play_to_server_typed<T: mod_api::PayloadCodec + 'static>(
+            &mut self,
+            id: mod_api::PayloadId,
+            handler: impl Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String>
+            + Send
+            + Sync
+            + 'static,
+        ) -> ToServer<T>;
+
+        fn play_to_client_typed<T: mod_api::PayloadCodec + 'static>(
+            &mut self,
+            id: mod_api::PayloadId,
+            handler: impl Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String>
+            + Send
+            + Sync
+            + 'static,
+        ) -> ToClient<T>;
+
+        fn configuration_to_server_typed<T: mod_api::PayloadCodec + 'static>(
+            &mut self,
+            id: mod_api::PayloadId,
+            handler: impl Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String>
+            + Send
+            + Sync
+            + 'static,
+        ) -> ToServer<T>;
+
+        fn configuration_to_client_typed<T: mod_api::PayloadCodec + 'static>(
+            &mut self,
+            id: mod_api::PayloadId,
+            handler: impl Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String>
+            + Send
+            + Sync
+            + 'static,
+        ) -> ToClient<T>;
+
+        fn common_to_server_typed<T: mod_api::PayloadCodec + 'static>(
+            &mut self,
+            id: mod_api::PayloadId,
+            handler: impl Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String>
+            + Send
+            + Sync
+            + 'static,
+        ) -> ToServer<T>;
+
+        fn common_to_client_typed<T: mod_api::PayloadCodec + 'static>(
+            &mut self,
+            id: mod_api::PayloadId,
+            handler: impl Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String>
+            + Send
+            + Sync
+            + 'static,
+        ) -> ToClient<T>;
+    }
+
+    impl PayloadRegistrarTypedExt for mod_api::PayloadRegistrar<'_> {
+        fn play_to_server_typed<T: mod_api::PayloadCodec + 'static>(
+            &mut self,
+            id: mod_api::PayloadId,
+            handler: impl Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String>
+            + Send
+            + Sync
+            + 'static,
+        ) -> ToServer<T> {
+            self.play_to_server(
+                id.clone(),
+                Arc::new(TypedHandler {
+                    handler,
+                    _marker: PhantomData,
+                }),
+            );
+            ToServer {
+                id,
+                _marker: PhantomData,
+            }
+        }
+
+        fn play_to_client_typed<T: mod_api::PayloadCodec + 'static>(
+            &mut self,
+            id: mod_api::PayloadId,
+            handler: impl Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String>
+            + Send
+            + Sync
+            + 'static,
+        ) -> ToClient<T> {
+            self.play_to_client(
+                id.clone(),
+                Some(Arc::new(TypedHandler {
+                    handler,
+                    _marker: PhantomData,
+                })),
+            );
+            ToClient {
+                id,
+                _marker: PhantomData,
+            }
+        }
+
+        fn configuration_to_server_typed<T: mod_api::PayloadCodec + 'static>(
+            &mut self,
+            id: mod_api::PayloadId,
+            handler: impl Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String>
+            + Send
+            + Sync
+            + 'static,
+        ) -> ToServer<T> {
+            self.configuration_to_server(
+                id.clone(),
+                Arc::new(TypedHandler {
+                    handler,
+                    _marker: PhantomData,
+                }),
+            );
+            ToServer {
+                id,
+                _marker: PhantomData,
+            }
+        }
+
+        fn configuration_to_client_typed<T: mod_api::PayloadCodec + 'static>(
+            &mut self,
+            id: mod_api::PayloadId,
+            handler: impl Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String>
+            + Send
+            + Sync
+            + 'static,
+        ) -> ToClient<T> {
+            self.configuration_to_client(
+                id.clone(),
+                Some(Arc::new(TypedHandler {
+                    handler,
+                    _marker: PhantomData,
+                })),
+            );
+            ToClient {
+                id,
+                _marker: PhantomData,
+            }
+        }
+
+        fn common_to_server_typed<T: mod_api::PayloadCodec + 'static>(
+            &mut self,
+            id: mod_api::PayloadId,
+            handler: impl Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String>
+            + Send
+            + Sync
+            + 'static,
+        ) -> ToServer<T> {
+            self.common_to_server(
+                id.clone(),
+                Arc::new(TypedHandler {
+                    handler,
+                    _marker: PhantomData,
+                }),
+            );
+            ToServer {
+                id,
+                _marker: PhantomData,
+            }
+        }
+
+        fn common_to_client_typed<T: mod_api::PayloadCodec + 'static>(
+            &mut self,
+            id: mod_api::PayloadId,
+            handler: impl Fn(T, &mut dyn mod_api::IPayloadContext) -> Result<(), String>
+            + Send
+            + Sync
+            + 'static,
+        ) -> ToClient<T> {
+            self.common_to_client(
+                id.clone(),
+                Some(Arc::new(TypedHandler {
+                    handler,
+                    _marker: PhantomData,
+                })),
+            );
+            ToClient {
+                id,
+                _marker: PhantomData,
+            }
+        }
+    }
+}
+'''
+
+
+def _rewrite_mod_api_typed_imports(source: str) -> tuple[str, bool]:
+    """Strip `ToClient` / `ToServer` from `use mod_api::...` and import the local typed-payload shim."""
+    import re
+
+    changed = False
+
+    def fix_brace(match: re.Match[str]) -> str:
+        nonlocal changed
+        body = match.group(1)
+        items = [part.strip() for part in body.split(",")]
+        kept = []
+        removed = False
+        for item in items:
+            if item in ("ToClient", "ToServer"):
+                removed = True
+            elif item:
+                kept.append(item)
+        if not removed:
+            return match.group(0)
+        changed = True
+        prefix = "#[allow(unused_imports)]\nuse crate::horizon_pe_typed_payloads::{PayloadRegistrarTypedExt as _, ToClient, ToServer};\n"
+        if not kept:
+            return prefix.rstrip("\n")
+        return prefix + "use mod_api::{" + ", ".join(kept) + "};"
+
+    out = re.sub(r"use\s+mod_api::\{([^}]*)\};", fix_brace, source, flags=re.S)
+    for single in ("ToClient", "ToServer"):
+        pat = rf"use\s+mod_api::{single}\s*;"
+        if re.search(pat, out):
+            changed = True
+            out = re.sub(
+                pat,
+                "#[allow(unused_imports)]\nuse crate::horizon_pe_typed_payloads::{PayloadRegistrarTypedExt as _, ToClient, ToServer};",
+                out,
+            )
+    return out, changed
+
+
+def _adapt_typed_payloads(files: dict[str, bytes]) -> bool:
+    """Provide `ToClient<T>`, `ToServer<T>`, and `*_typed` registrar methods for newer-SDK mods."""
+    if "src/lib.rs" not in files:
+        return False
+    any_changed = False
+    for name in sorted(files):
+        if not (name.startswith("src/") and name.endswith(".rs")):
+            continue
+        try:
+            src = files[name].decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        rewritten, changed = _rewrite_mod_api_typed_imports(src)
+        if changed:
+            files[name] = rewritten.encode("utf-8")
+            any_changed = True
+    if any_changed:
+        lib_src = files["src/lib.rs"].decode("utf-8")
+        if "mod horizon_pe_typed_payloads" not in lib_src:
+            files["src/lib.rs"] = (lib_src.rstrip() + "\n" + TYPED_PAYLOADS_RS).encode("utf-8")
+    return any_changed
+
+
+def _normalize_text_newlines(files: dict[str, bytes]) -> dict[str, bytes]:
+    """Normalize CRLF -> LF in `.rs` and `.toml` files (Windows-packaged `.hmod` archives)."""
+    out = {}
+    for name, data in files.items():
+        if name.endswith((".rs", ".toml")) and b"\r\n" in data:
+            out[name] = data.replace(b"\r\n", b"\n")
+        else:
+            out[name] = data
+    return out
+
+
 ADAPTERS = {
     ("universal_viewer", "0.2.1"): _adapt_universal_viewer,
     ("freecam_plus", "2.0.1"): _adapt_freecam_plus,
@@ -1562,14 +1941,19 @@ def adapt_for_ios(files: dict[str, bytes]) -> dict[str, bytes]:
     """Return a workspace-build copy of `files` adapted to pure `mod_api` when a known port exists."""
     if "horizon-mod.toml" not in files:
         return files
+    normalized = _normalize_text_newlines(files)
     try:
-        manifest = tomllib.loads(files["horizon-mod.toml"].decode("utf-8"))
+        manifest = tomllib.loads(normalized["horizon-mod.toml"].decode("utf-8"))
     except Exception:
         return files
     key = (manifest.get("id"), manifest.get("version"))
     adapter = ADAPTERS.get(key)
-    if adapter is None:
-        return files
-    copied = dict(files)
-    adapter(copied)
-    return copied
+    if adapter is not None:
+        copied = dict(normalized)
+        adapter(copied)
+        _adapt_typed_payloads(copied)
+        return copied
+    copied = dict(normalized)
+    if _adapt_typed_payloads(copied):
+        return copied
+    return files

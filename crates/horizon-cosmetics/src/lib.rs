@@ -28,13 +28,13 @@ pub use emote::{
     MAX_ROOT_TURN, MAX_TRACKS, MAX_TURN, Playing, Sample, Target, Track,
 };
 pub use feed::{Feed, POLL, Seen};
-pub use horizon_addresses::MOD_MIRROR_FILES;
 pub use fetch::{BATCH, Clock, Cosmetics, Frame, Http, Local, Transport, Worn};
 pub use fx::{
     Aura, Companion, From, HEAD, HEAD_CLEARANCE, MAX_AURA_RADIUS, MAX_COMPANION_ANCHOR,
     MAX_COMPANION_REACH, MAX_LAG, MAX_PARTICLE_SIZE, MAX_SPRITE, MAX_TRAIL_LIFETIME,
     MAX_TRAIL_RATE, MAX_TRAIL_SPRITES, Trail,
 };
+pub use horizon_addresses::MOD_MIRROR_FILES;
 pub use item::{
     Animation, Axis, Bone, Error, FORMAT, Face, Item, MAX_MARK, MAX_PARTS, MAX_REACH, MAX_TEXTURE,
     MAX_VERTICES, Motion, Part, Slot, Tag, Texture,

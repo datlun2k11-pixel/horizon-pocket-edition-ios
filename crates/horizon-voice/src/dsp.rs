@@ -208,10 +208,7 @@ const ECHO_HOLD_FRAMES: u8 = 3;
 
 impl Default for EchoGuard {
     fn default() -> Self {
-        Self {
-            gain: 1.0,
-            hold: 0,
-        }
+        Self { gain: 1.0, hold: 0 }
     }
 }
 
@@ -662,7 +659,10 @@ mod tests {
         let mut low: Vec<f32> = tone(250.0, 0.25, 20).concat();
         presence.process(&mut low);
         let low_out = amplitude_at(&low[RATE as usize / 10..], 250.0);
-        assert!((low_out - 0.25).abs() < 0.015, "250 Hz shifted to {low_out}");
+        assert!(
+            (low_out - 0.25).abs() < 0.015,
+            "250 Hz shifted to {low_out}"
+        );
 
         let mut high: Vec<f32> = tone(4_000.0, 0.25, 20).concat();
         presence.process(&mut high);

@@ -402,7 +402,8 @@ fn run(shared: &Shared, sink: &Sink, options: &CaptureOptions) {
     let Ok(mut encoder) = Encoder::new() else {
         return;
     };
-    let mut chain = Chain::with_presence(options.level_as_is, options.noise_filter, options.presence);
+    let mut chain =
+        Chain::with_presence(options.level_as_is, options.noise_filter, options.presence);
     let mut resampler = Resampler::new(RATE, RATE);
     let mut raw: Vec<f32> = Vec::new();
     let mut pending: Vec<f32> = Vec::new();

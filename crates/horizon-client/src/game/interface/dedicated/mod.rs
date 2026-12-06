@@ -1358,7 +1358,11 @@ impl Game<'_> {
                     "INFO",
                     &format!(
                         "Transfers on (server.toml [transfer]): players expected for {} s ({} s at most, {} at once), frozen for {} ticks and held for {} ticks at most",
-                        s.expect.as_secs(), s.max_expect.as_secs(), s.max_expected, s.max_freeze_ticks, s.max_hold_ticks
+                        s.expect.as_secs(),
+                        s.max_expect.as_secs(),
+                        s.max_expected,
+                        s.max_freeze_ticks,
+                        s.max_hold_ticks
                     ),
                 );
                 host.hub.transfers = Some(transfers);
