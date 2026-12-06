@@ -209,6 +209,24 @@ impl Game<'_> {
         let b = self.interface_batch(size);
         (b.width, b.height)
     }
+    /// Opens Options at the native mod `mod_id`'s own settings page (its keys and buttons), the
+    /// page its Mods row's Settings opens; a mod's settings key deep-links here (Horizon PE).
+    /// Whether the mod's page opened.
+    pub(in crate::game) fn open_native_mod_settings(&mut self, mod_id: &str) -> bool {
+        self.list_old_native_mods();
+        let Some(index) = self
+            .settings
+            .mods
+            .installed
+            .iter()
+            .position(|row| row.id == mod_id && row.native.is_some())
+        else {
+            return false;
+        };
+        self.open_options_at(false, Page::NativeMod(index));
+        true
+    }
+
     /// Open the options screens (OptionsScreen) from the title or pause menu.
     pub(super) fn open_options(&mut self, from_title: bool) {
         self.open_options_at(from_title, Page::Main);
