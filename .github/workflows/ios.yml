@@ -90,6 +90,10 @@ env:
   # The mod builds service the app asks for a build with catalog mods (a repository variable:
   # packaging/mod-builds-worker/README.md). Without it the app says it has none.
   HORIZON_MOD_BUILDS_URL: ${{ vars.HORIZON_MOD_BUILDS_URL }}
+  # The edition the app is (crates/horizon-client/src/ios_releases.rs): by the tag it is built at,
+  # `v1.1.6-shared-worlds` being the plain build (no mods built in) and `-shared-worlds-mods` the
+  # Mods one; at a branch, the branch's own. A mod build the app asks for is made at its tag.
+  HORIZON_IOS_EDITION: ${{ (endsWith(github.ref_name, '-shared-worlds') && 'shared-worlds') || (endsWith(github.ref_name, '-shared-worlds-mods') && 'shared-worlds-mods') || '' }}
 
 jobs:
   # The older-format native mods (the Mods edition's fifteen) applied to the source, once, on

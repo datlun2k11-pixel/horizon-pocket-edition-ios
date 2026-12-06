@@ -35,7 +35,9 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 MAX_FILE = 64 << 20
 MAX_EXPANDED = 256 << 20
 MAX_ENTRIES = 4096
-MAX_MODS = 32
+# Horizon PE: 48, not 32: the Mods edition's built-in mods (27 with LiteMiner) and a player's
+# older-format mods on top went past 32 (ios-mods-check's 33).
+MAX_MODS = 48
 ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 
 
@@ -62,6 +64,22 @@ def native(index):
         ]
         if versions:
             out[project["id"]] = (project, versions[0])
+    # Horizon PE: and the older-format mods the registry lists no more, whose files are still on
+    # their authors' release pages (packaging/ios/registry/older.json, which ios.yml adds to the
+    # index too), so native-mods-check can apply and compile them before the Catalog offers them.
+    # The index's own entry wins.
+    older = REPO / "packaging" / "ios" / "registry" / "older.json"
+    if older.is_file() and index is not None:
+        for project in json.loads(older.read_text(encoding="utf-8")).get("projects", []):
+            if project.get("id") in out or project.get("kind") != "native-mod":
+                continue
+            versions = [
+                v
+                for v in project.get("versions", [])
+                if v.get("game") == GAME and not v.get("revoked") and older_format(v)
+            ]
+            if versions:
+                out[project["id"]] = (project, versions[0])
     return out
 
 
