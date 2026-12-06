@@ -185,6 +185,10 @@ const NOTES: &[Notes] = &[
             "Mob textures follow a pack's rules: name, biome, health, items, time and more.",
             "Random mob models: a pack's numbered models are picked per mob.",
             "New mods: Death Coordinates, Durability Notifier and Day Clock.",
+            "Orbital Laser: 15 orbital strikes, the Uplink wheel and touch controls.",
+            "Voice Chat in LAN, Shared Worlds, Earshot and Horizon Voice Chat.",
+            "LiteMiner, Punchy PE, Actions & Stuff PE, Bridging and Physics.",
+            "Full 298-project Horizon Catalog, Resource Packs and Vietnamese UI.",
         ],
         fixed: &[
             "Turning a broken resource pack on or off no longer closes the game.",

@@ -828,14 +828,15 @@ impl Game<'_> {
     /// is built to fire them otherwise.
     pub(super) fn screen_render_listened(&self) -> bool {
         use mod_api::HookId;
-        [
-            HookId::ScreenRenderPre,
-            HookId::ScreenRenderBackground,
-            HookId::ScreenRenderForeground,
-            HookId::ScreenRenderPost,
-        ]
-        .into_iter()
-        .any(mod_api::__private::listened)
+        self.mod_screen().is_some()
+            || [
+                HookId::ScreenRenderPre,
+                HookId::ScreenRenderBackground,
+                HookId::ScreenRenderForeground,
+                HookId::ScreenRenderPost,
+            ]
+            .into_iter()
+            .any(mod_api::__private::listened)
     }
     /// `Render.Pre`: whether the screen draws. The screen owns its later phases.
     pub(super) fn screen_render_begin(&self, draw: &mut HudBatch, screen: &ScreenView<'_>) -> bool {
@@ -1079,11 +1080,26 @@ impl Game<'_> {
         );
         canceled
     }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    pub(super) fn screen_mouse_scrolled(&self, scroll: [f64; 2]) -> bool {
+        let Some(screen) = self.screen_view_now() else {
+            return false;
+        };
+        let mut canceled = false;
+        self.native_screen_mouse_scrolled_pre(
+            &screen,
+            scroll,
+            super::glfw_modifiers(self.modifiers),
+            &mut canceled,
+        );
+        canceled
+    }
     /// `native_screen_char_typed_pre` for one character, with the focused
     /// box's edit: what the listeners leave of `field` goes back to the box
     /// before the character does. Whether they cancelled the character.
     fn screen_char_canceled(&mut self, c: char) -> bool {
-        if !mod_api::__private::listened(mod_api::HookId::ScreenCharTypedPre)
+        if !(self.mod_screen().is_some()
+            || mod_api::__private::listened(mod_api::HookId::ScreenCharTypedPre))
             || !self.screen_hooks_open()
         {
             return false;

@@ -109,7 +109,16 @@ python3 "$source/packaging/android/native_mod_adapt.py" "$work/source" "$work/mo
 python3 "$here/native_stage_cfg.py" "$work/source" "$work/mods"
 
 echo "native_stage: $commit with $(ls "$work/mods" | tr '\n' ' ')"
-"$tools/bin/horizon-mixins" apply --workspace "$work/source" --mods "$work/mods" --out "$work/stage"
+if ! "$tools/bin/horizon-mixins" apply --workspace "$work/source" --mods "$work/mods" --out "$work/stage" > "$work/mixins.log" 2>&1; then
+  cat "$work/mixins.log" >&2
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then
+    tail -n 25 "$work/mixins.log" | while IFS= read -r line; do
+      [ -n "$line" ] && echo "::error::$line"
+    done
+  fi
+  exit 1
+fi
+cat "$work/mixins.log"
 
 # horizon-android builds android_lib.rs again: the workspace is whole for Cargo.
 git -C "$source" show "HEAD:crates/horizon-android/Cargo.toml" > "$work/stage/crates/horizon-android/Cargo.toml"

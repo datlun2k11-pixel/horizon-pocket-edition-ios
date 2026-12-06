@@ -1,11 +1,12 @@
 # The native mods in this folder
 
-`wrench` is Starling's own example. `sound_physics`, `block_debris`, `freecam`, `freelook`,
-`vein_miner`, `footsteps`, `lively_hands`, `death_coords`, `durability_notifier` and `day_clock`
-are this fork's own (below). `liteminer` is bartekchomik26-dotcom's LiteMiner 1.0.0 for Horizon
+`wrench` is Starling's own example. `sound_physics`, `block_debris`, `physics`, `orbital`,
+`freecam`, `freelook`, `vein_miner`, `footsteps`, `lively_hands`, `death_coords`,
+`durability_notifier` and `day_clock` are this fork's own (below). `liteminer` is
+bartekchomik26-dotcom's LiteMiner 1.0.0 for Horizon
 (https://github.com/bartekchomik26-dotcom/Liteminer-rust, a port of iamkaf's Liteminer), ported to
-this fork (below). `block_counter`, `low_health_alert`, `fps_hud`, `accurate_block_placement`, `bridgingmod_pe`,
-`punchy_pe` and `actions_stuff_pe` are this fork's mods of the
+this fork (below). `block_counter`, `low_health_alert`, `fps_hud`, `accurate_block_placement`,
+`bridgingmod_pe`, `punchy_pe` and `actions_stuff_pe` are this fork's mods of the
 Catalog's HNMod channel (below): not in every build, a player installs them and presses Build.
 The other fifteen are the mods Horizon PE: Shared Worlds + Mods
 is built with (`docs/shared-worlds-mods.md`): each folder is its author's bundle for Minecraft 26.3
@@ -38,6 +39,7 @@ edition is built from exactly these sources.
 | `sound_physics` | Sound Physics 1.1.0 | Real occlusion, low-pass and reverb on the game's sounds, measured against the world each frame: sounds behind blocks are quieter and muffled by what they are made of (wool absorbs, stone stops, glass barely does), caves and stone rooms ring, under water everything is dull. A distant echo: rays all around find far walls, cliffs and hillsides, which become a panned multi-tap delay (the time sound takes there and back), fed back between facing walls. It mixes through a copy of the mixer (`audio::mix_with`) with the effects added while it is on. Inspired by Sound Physics Remastered (henkelmax, sonicether); written anew, no code shared | MIT |
 | `block_debris` | Block Debris 1.0.1 | A broken block bursts into small solid pieces of itself (its own model, lit where each is) that fly, tumble, fall, bounce off the ground and settle before they fade; drawn only, nothing in the world changes (1.0.1: it steps aside only while Horizon Physics' Crumbling blocks are on) | MIT |
 | `physics` | Physics 1.1.1 | A port of the Physics Mod's destructible, dynamic world: broken blocks shatter into falling pieces that pile up, water lifts and pushes them with buoyancy and currents, dropped items roll and bounce on landing, and structures collapse when their support is removed (1.1.0: what a broken block held up and that no longer reaches natural ground is taken out of the world as if broken, in bursts of pieces; 1.0.0 drew pieces over sand and dirt and left the blocks). It respects its switch in Options > Mods, and steps aside for each part Horizon Physics does itself (1.1.1: pieces, collapses and items each on their own, `horizon_client::mod_presence`; 1.1.0 stood aside for all of it whenever Horizon Physics was on) | MIT |
+| `orbital` | Orbital Laser 0.5.20 | Port of Stink-O's Orbital Laser (`https://github.com/Stink-O/orbital-laser`, its `LICENSE` and `NOTICE`): fifteen orbital strikes, the Uplink radial wheel, Metal-safe WGSL post-processing and world-warp passes, touch controls (`UPLINK`, hold-to-designate, `CLOSE`, software keyboard), LAN/single-player terrain edits, and optional 84 MB sound pack download | MIT |
 
 | `freecam` | Freecam 1.0.0 | The camera leaves the player and flies on its own (`camera_view`, `turn_player`, the movement keys taken for it); the Freecam key (U) or a touch button bound to it, wheel for speed, Ctrl to fly faster. After umbx-dot's horizon-freecam (MIT); written anew | MIT |
 | `freelook` | Freelook 1.0.0 | Hold Left Alt (or toggle) to look around the player while they keep their direction; the view eases back when let go | MIT |

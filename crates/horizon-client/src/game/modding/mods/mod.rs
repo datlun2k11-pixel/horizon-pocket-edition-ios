@@ -202,6 +202,7 @@ impl ModsState {
                         && !crate::entry::code_startup_refused(id)
                 })
                 .collect();
+        self.orbital_after_select(game_dir);
         self.refused = Default::default();
     }
 
