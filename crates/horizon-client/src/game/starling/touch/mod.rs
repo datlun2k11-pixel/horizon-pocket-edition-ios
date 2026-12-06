@@ -569,6 +569,20 @@ impl Game<'_> {
     }
 
     pub(super) fn touch_size(&self) -> [u32; 2] {
+        // The surface the frames are drawn at, not the window's own size: every hit-test
+        // here (the controls' normalized points, the cards, the slots, the interface cursor)
+        // is a counterpart of a draw made from `renderer.config`, and on iOS the window and
+        // the surface can briefly disagree about the orientation (the first touch after
+        // launch resized the draw 926->428->926 while the window kept its own size). One
+        // source keeps a tap landing where the button was drawn.
+        if let Some(size) = self
+            .renderer
+            .as_ref()
+            .map(|r| [r.config.width, r.config.height])
+            .filter(|[w, h]| *w > 0 && *h > 0)
+        {
+            return size;
+        }
         self.window.as_ref().map_or([1, 1], |w| {
             let s = w.inner_size();
             [s.width.max(1), s.height.max(1)]

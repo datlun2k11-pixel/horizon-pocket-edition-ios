@@ -838,6 +838,14 @@ impl Game<'_> {
         }
         match self.android_aux_touch(t, events, id) {
             Ok(true) => {
+                // Horizon PE: which touch this ate (the reports say "clicks but nothing
+                // opens": a tap this consumes never reaches the menu behind it).
+                log::info!(
+                    "Horizon: touch {:?} at ({:.0},{:.0}) eaten by aux controls",
+                    t.phase,
+                    t.location.x,
+                    t.location.y
+                );
                 self.mobile_click_feedback();
                 return;
             }
@@ -2455,14 +2463,29 @@ impl Game<'_> {
             let [w, h] = self.touch_size();
             let slop = horizon_client::touch::slop(w as f32, h as f32);
             self.touch_menu_pointer(events, id, t, point, slop);
+            // This branch returns before `gesture()` sees the Ended: release the state a
+            // Started may have left there, or it outlives the finger (see release_gesture).
+            if matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled) {
+                self.mobile.ui.release_gesture(t.id);
+            }
             self.android_menu_touch_release(t.phase);
             return;
         }
         if self.mobile.ui.virtual_mouse {
+            if matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled) {
+                self.mobile.ui.release_gesture(t.id);
+            }
             self.android_virtual_touch(t, events, id);
             return;
         }
         let Some(b) = self.gui_batch() else {
+            // Horizon PE: a silent return here drops the tap with no click and no action.
+            log::warn!(
+                "Horizon: menu touch {:?} at ({:.0},{:.0}) dropped: no gui batch",
+                t.phase,
+                t.location.x,
+                t.location.y
+            );
             return;
         };
         let (x, y) = self.interface_point([t.location.x as f32, t.location.y as f32], b.scale);
@@ -2523,6 +2546,10 @@ impl Game<'_> {
                 );
             }
             self.keyboard_after_tap(t, [t.location.x as f32, t.location.y as f32]);
+            // As the branches above: this return skips `gesture()`'s Ended.
+            if matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled) {
+                self.mobile.ui.release_gesture(t.id);
+            }
             self.android_menu_touch_release(t.phase);
             return;
         }
@@ -2538,6 +2565,15 @@ impl Game<'_> {
         };
         match gesture {
             Gesture::Tap => {
+                // Horizon PE: the tap became a click pair here; say so, with the phase that
+                // decided it (a tap turned into a scroll logs nothing today).
+                if t.phase == TouchPhase::Ended {
+                    log::info!(
+                        "Horizon: menu tap at ({:.0},{:.0}) -> click pair",
+                        t.location.x,
+                        t.location.y
+                    );
+                }
                 let field = mobile_platform::field_at(p);
                 for state in [ElementState::Pressed, ElementState::Released] {
                     self.handle_window_event(
