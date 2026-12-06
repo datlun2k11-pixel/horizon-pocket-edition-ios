@@ -669,6 +669,7 @@ def _adapt_earshot(files: dict[str, bytes]) -> None:
 
     # 2. Upgrade `src/server.rs` to send/receive raw `voicechat:*` payloads via `mod_api`!
     server_rs = files["src/server.rs"].decode("utf-8")
+    server_rs = server_rs.replace("online\n        .into_iter()", "online\n        .iter()", 1)
     old_tick_tail = """    with_server(|side| {
         let Some(voice) = side.voice.as_ref() else { return };
         let empty = players.is_empty();
