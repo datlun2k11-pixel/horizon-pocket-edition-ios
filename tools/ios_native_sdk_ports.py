@@ -327,7 +327,28 @@ fn default_map_palette() -> Vec<[u8; 4]> {
 fn to_rgba(colors: &[u8]) -> Option<Vec<u8>> {
     let palette = PALETTE.get_or_init(default_map_palette);"""
     assert old in lib, "universal_viewer: expected to_rgba anchor not found"
-    files["src/lib.rs"] = lib.replace(old, new, 1).encode("utf-8")
+    lib = lib.replace(old, new, 1)
+    old_grad = """    draw.fill_gradient([x - 3.0, y - 3.0, 1.0, h + 6.0], TIP_TOP, TIP_BOTTOM);
+    draw.fill_gradient([x + w + 2.0, y - 3.0, 1.0, h + 6.0], TIP_TOP, TIP_BOTTOM);
+}"""
+    new_grad = """    fill_vertical_gradient(draw, [x - 3.0, y - 3.0, 1.0, h + 6.0], TIP_TOP, TIP_BOTTOM);
+    fill_vertical_gradient(draw, [x + w + 2.0, y - 3.0, 1.0, h + 6.0], TIP_TOP, TIP_BOTTOM);
+}
+
+fn fill_vertical_gradient(draw: &mut dyn DrawContext, rect: [f32; 4], top: u32, bottom: u32) {
+    let [x, y, w, h] = rect;
+    const STEPS: usize = 8;
+    let step_h = h / STEPS as f32;
+    let ch = |c: u32, shift: u32| ((c >> shift) & 0xFF) as f32;
+    for i in 0..STEPS {
+        let t = (i as f32 + 0.5) / STEPS as f32;
+        let mix = |s: u32| ((ch(top, s) + (ch(bottom, s) - ch(top, s)) * t).round() as u32) << s;
+        let color = mix(24) | mix(16) | mix(8) | mix(0);
+        draw.fill([x, y + step_h * i as f32, w, step_h], color);
+    }
+}"""
+    assert old_grad in lib, "universal_viewer: expected tooltip_box fill_gradient anchor not found"
+    files["src/lib.rs"] = lib.replace(old_grad, new_grad, 1).encode("utf-8")
 
 
 def _adapt_freecam_plus(files: dict[str, bytes]) -> None:
@@ -684,7 +705,7 @@ pub fn flush_outgoing(
     for (uuid, channel, data) in outgoing {
         if let Some(&player) = online.iter().find(|p| p.uuid() == uuid) {
             let id = mod_api::PayloadId(channel.to_owned());
-            let _ = host.player_send_payload(player, &id, mod_api::PayloadBytes(data));
+            let _ = player.send_payload(host, &id, mod_api::PayloadBytes(data));
         }
     }
 }
@@ -972,10 +993,10 @@ impl AudioBackend for CpalBackend {
 
     fn list_devices(&self) -> (Vec<String>, Vec<String>) {
         let host = cpal::default_host();
-        let names = |iter: Option<cpal::Devices>| -> Vec<String> {
+        fn names<I: Iterator<Item = cpal::Device>>(iter: Option<I>) -> Vec<String> {
             iter.map(|ds| ds.filter_map(|d| d.name().ok()).collect())
                 .unwrap_or_default()
-        };
+        }
         (names(host.input_devices().ok()), names(host.output_devices().ok()))
     }
 }
@@ -1080,15 +1101,16 @@ fn choose(
 }
 
 fn pick_device(host: &cpal::Host, wanted: &Option<String>, input: bool) -> Option<cpal::Device> {
+    fn find_by_name<I: Iterator<Item = cpal::Device>>(iter: Option<I>, name: &str) -> Option<cpal::Device> {
+        iter?.find(|d| d.name().ok().as_deref() == Some(name))
+    }
     if let Some(name) = wanted {
-        let iter = if input {
-            host.input_devices().ok()
+        let found = if input {
+            find_by_name(host.input_devices().ok(), name)
         } else {
-            host.output_devices().ok()
+            find_by_name(host.output_devices().ok(), name)
         };
-        if let Some(mut devices) = iter
-            && let Some(found) = devices.find(|d| d.name().ok().as_deref() == Some(name.as_str()))
-        {
+        if let Some(found) = found {
             return Some(found);
         }
     }

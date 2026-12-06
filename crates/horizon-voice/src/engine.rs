@@ -774,6 +774,7 @@ mod tests {
                     echo_guard: Some(playout.clone()),
                     level_as_is: false,
                     noise_filter: false,
+                    presence: false,
                 },
             )
             .unwrap()

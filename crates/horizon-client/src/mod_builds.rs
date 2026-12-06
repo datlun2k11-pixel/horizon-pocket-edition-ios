@@ -702,9 +702,11 @@ mod tests {
     fn the_buildable_list_is_this_engines_or_none() {
         let (engine, built_with) = buildable_in(BUILDABLE, None).expect("the list the app carries");
         // What is drawn knows the list without asking for it; the mods that change the game's own
-        // source (in the catalog, and in no build) are not on it.
+        // source without a pure-mod_api iOS port are not on it.
         assert_eq!(buildable_known(), &built_with);
-        assert!(!built_with.contains("voice_chat") && !built_with.contains("freecam_plus"));
+        assert!(!built_with.contains("horizonmatica") && !built_with.contains("first_person_body"));
+        assert!(built_with.contains("voice_chat") && built_with.contains("earshot"));
+        assert!(built_with.contains("freecam_plus") && built_with.contains("universal_viewer"));
         assert!(!engine.is_empty());
         assert!(built_with.iter().all(|id| names_a_mod(id, "0")));
         let text =

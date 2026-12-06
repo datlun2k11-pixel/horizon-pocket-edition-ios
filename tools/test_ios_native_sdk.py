@@ -46,6 +46,11 @@ class IosNativeSdkTests(unittest.TestCase):
             "src/lib.rs": (
                 b"#[mod_api::horizon_mod]\npub struct M;\n"
                 b"fn to_rgba(colors: &[u8]) -> Option<Vec<u8>> {\n    let palette = PALETTE.get()?;\n    None\n}\n"
+                b"fn tooltip_box(draw: &mut dyn DrawContext, rect: [f32; 4]) {\n"
+                b"    let [x, y, w, h] = rect;\n"
+                b"    draw.fill_gradient([x - 3.0, y - 3.0, 1.0, h + 6.0], TIP_TOP, TIP_BOTTOM);\n"
+                b"    draw.fill_gradient([x + w + 2.0, y - 3.0, 1.0, h + 6.0], TIP_TOP, TIP_BOTTOM);\n"
+                b"}\n"
             ),
             "src/mixins/vanilla_map.rs": b"fn patch() {}\n",
         }
@@ -54,6 +59,8 @@ class IosNativeSdkTests(unittest.TestCase):
         self.assertEqual((p["id"], p["version"]), ("universal_viewer", "0.2.1"))
         self.assertNotIn("src/mixins/vanilla_map.rs", adapted)
         self.assertIn(b"BASE_MAP_COLORS", adapted["src/lib.rs"])
+        self.assertNotIn(b"fill_gradient", adapted["src/lib.rs"])
+        self.assertIn(b"fill_vertical_gradient", adapted["src/lib.rs"])
         # Original `raw` remains untouched for `out/horizon-native-mods/`.
         self.assertIn("src/mixins/vanilla_map.rs", raw)
 
