@@ -43,3 +43,6 @@
 .horizon-mod-data/
 # Release-only compiled original exporter bundle.
 /exporters/
+
+# Session-private assets (never committed): the port source the player sent.
+/.private/
