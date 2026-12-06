@@ -269,9 +269,20 @@ jobs:
           set -o pipefail
           cargo build --release --keep-going --target "$IOS_TARGET" -p horizon-ios-game \
             --message-format short 2>&1 | tee build.log || failed=1
-          grep -E '^[^ ].*\.rs:[0-9]+:[0-9]+: error' build.log | head -40 \
-            | while IFS= read -r line; do echo "::error::$line"; done
-          if [ "${failed:-0}" = 1 ]; then exit 1; fi
+          grep -E '^[^ ].*\.rs:[0-9]+:[0-9]+: error|^error(\[|:| )|panicked at|linking with|could not compile' \
+            build.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+          if [ "${failed:-0}" = 1 ]; then
+            # The job log is on a host this repo cannot read back: put the tail in annotations.
+            tail -30 build.log | while IFS= read -r line; do echo "::error::build.log: $line"; done
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Keep the lockfile the build resolved
         if: ${{ always() && !inputs.mods && !inputs.catalog_mods }}
         run: |
