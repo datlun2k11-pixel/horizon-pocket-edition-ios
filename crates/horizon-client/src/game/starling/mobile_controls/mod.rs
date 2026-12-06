@@ -570,12 +570,19 @@ impl Game<'_> {
         let (voice_on, mic_live) = (self.voice.enabled(), self.voice.mic_on());
         // The mods' buttons (game/pocket/mod_keys.rs): in the editor while a mod they are for is
         // in the app, and there while one is on.
-        use super::mod_keys::{ADD_WAYPOINT, ZOOM};
+        use super::mod_keys::{ADD_WAYPOINT, VOICE_MUTE, ZOOM};
         let zoom_mod = (self.mod_button_built(&ZOOM), self.mod_button_ready(&ZOOM));
         let waypoint_mod = (
             self.mod_button_built(&ADD_WAYPOINT),
             self.mod_button_ready(&ADD_WAYPOINT),
         );
+        let mod_voice_on = (self.lan_port().is_some()
+            || (self.remote.is_some() && self.integrated.is_none()))
+            && self.mod_button_ready(&VOICE_MUTE);
+        if !mod_voice_on {
+            self.mod_keys.mod_voice_muted = false;
+        }
+        let mod_voice_muted = self.mod_keys.mod_voice_muted;
         let (hotbar_surface, hotbar_area, hotbar_gui, hotbar_per_mm) = self.big_hotbar_room(shown);
         if in_menu {
             self.mobile.hotbar.cancel();
@@ -585,10 +592,11 @@ impl Game<'_> {
         (tc.waypoints_in_app, tc.waypoints_available) = waypoint_mod;
         tc.auxiliary_only = self.settings.keypad.enabled;
         tc.shield_available = shield_available;
-        // This edition has voice chat: its microphone is one of the controls (and the editor's).
+        // This edition has voice chat (and native voice mods): its microphone is one of the
+        // controls (and the editor's).
         tc.voice_in_app = true;
-        tc.voice_available = voice_on;
-        tc.voice_muted = !mic_live;
+        tc.voice_available = voice_on || mod_voice_on;
+        tc.voice_muted = if voice_on { !mic_live } else { mod_voice_muted };
         tc.context_use = tc.settings.contextual_interact && context_use;
         tc.goy_rendered_by_ui = true;
         tc.break_progress = breaking;
@@ -686,7 +694,12 @@ impl Game<'_> {
             self.debug_key(KeyCode::F3, KeyAction::Release);
         }
         if voice {
-            self.voice_toggle_mic();
+            if self.voice.enabled() {
+                self.voice_toggle_mic();
+            } else if mod_voice_on && !in_menu {
+                self.mod_keys.mod_voice_muted = !self.mod_keys.mod_voice_muted;
+                self.mod_key_tap(&VOICE_MUTE);
+            }
         }
         self.mod_key_hold("touch", &ZOOM, zoom);
         if waypoints && !in_menu {

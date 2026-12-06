@@ -28,6 +28,7 @@ pub use emote::{
     MAX_ROOT_TURN, MAX_TRACKS, MAX_TURN, Playing, Sample, Target, Track,
 };
 pub use feed::{Feed, POLL, Seen};
+pub use horizon_addresses::MOD_MIRROR_FILES;
 pub use fetch::{BATCH, Clock, Cosmetics, Frame, Http, Local, Transport, Worn};
 pub use fx::{
     Aura, Companion, From, HEAD, HEAD_CLEARANCE, MAX_AURA_RADIUS, MAX_COMPANION_ANCHOR,

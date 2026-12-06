@@ -118,7 +118,11 @@ def read_bundle(path, expected):
 
 
 def download(url, size, sha):
-    if not url.startswith("https://github.com/") or "/releases/download/" not in url or size > MAX_FILE:
+    allowed_url = (
+        (url.startswith("https://github.com/") and "/releases/download/" in url)
+        or url.startswith("https://dl.playhorizon.dev/mods/")
+    )
+    if not allowed_url or size > MAX_FILE:
         raise Refused(f"unexpected file {url} ({size} bytes)")
     request = urllib.request.Request(url, headers={"User-Agent": "starling-ios-native-build"})
     with urllib.request.urlopen(request, timeout=180) as response:
