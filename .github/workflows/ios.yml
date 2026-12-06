@@ -264,7 +264,14 @@ jobs:
           HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
         run: |
           export HORIZON_IOS_BUILD_COMMIT="$GITHUB_SHA"
-          cargo build --release --keep-going --target "$IOS_TARGET" -p horizon-ios-game
+          # --message-format short: a failure's errors are surfaced as annotations (the job log
+          # itself is on a host this repo's tooling cannot read back).
+          set -o pipefail
+          cargo build --release --keep-going --target "$IOS_TARGET" -p horizon-ios-game \
+            --message-format short 2>&1 | tee build.log || failed=1
+          grep -E '^[^ ].*\.rs:[0-9]+:[0-9]+: error' build.log | head -40 \
+            | while IFS= read -r line; do echo "::error::$line"; done
+          if [ "${failed:-0}" = 1 ]; then exit 1; fi
       - name: Keep the lockfile the build resolved
         if: ${{ always() && !inputs.mods && !inputs.catalog_mods }}
         run: |

@@ -32,6 +32,7 @@ use horizon_client::mesher::Vertex;
 use horizon_client::mod_api::NativeMod;
 use horizon_world::registry::BlockStateId;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 use std::time::Instant;
 
 pub(super) const ID: &str = "physics";
@@ -40,8 +41,18 @@ const VERSION: &str = "1.1.1";
 
 // ---- tuning -----------------------------------------------------------------------
 
-/// The most pieces at once: the oldest go first past it.
-const MAX_PIECES: usize = 512;
+/// The piece ceilings by the cap setting and by the frame-time tune: high,
+/// medium, low (the tune only ever lowers the cap).
+const CAPS: [usize; 3] = [512, 256, 128];
+/// The water tints "Water color" offers, after the biome's own: acid,
+/// orange pollution, blood red, sea blue, reflective.
+const WATER_COLORS: [u32; 5] = [0x9FE2_18, 0xFF7F_11, 0x8B1A_1A, 0x1E90_FF, 0xC9D6_E3];
+/// The tune's level (0..2), read per piece: set from the frame time.
+static AUTO_LEVEL: AtomicU8 = AtomicU8::new(0);
+/// The kept frame time, in hundredths of a millisecond (EMA), in a world.
+static FRAME_MS: AtomicU32 = AtomicU32::new(1670);
+/// A water colour chosen or reset, to apply on the next frame in a world.
+static COLORS_PENDING: AtomicBool = AtomicBool::new(false);
 /// How far away pieces are still drawn, in blocks.
 const DRAW_RANGE: f32 = 64.0;
 /// Blocks per second squared (an item's 0.04 a tick squared, a little more).
@@ -74,6 +85,12 @@ pub(super) struct Settings {
     pub amount: u8,
     /// 0 short, 1 normal, 2 long lifetime.
     pub life: u8,
+    /// 0 the biome's own water colour, then acid, orange, blood, sea, reflective.
+    pub water_color: u8,
+    /// 0 high, 1 medium, 2 low ceiling on live pieces (the FPS knob).
+    pub cap: u8,
+    /// Whether the frame time lowers the ceiling on its own.
+    pub auto: bool,
 }
 
 impl Default for Settings {
@@ -86,6 +103,9 @@ impl Default for Settings {
             collapse: true,
             amount: 1,
             life: 1,
+            water_color: 0,
+            cap: 0,
+            auto: true,
         }
     }
 }
@@ -99,6 +119,17 @@ impl Settings {
     }
 }
 
+/// The ceiling on live pieces: the cap setting, lowered to the frame-time
+/// tune while auto-tune is on (it never raises the cap).
+fn live_cap(s: Settings) -> usize {
+    let cap = CAPS[usize::from(s.cap.min(2))];
+    if s.auto {
+        cap.min(CAPS[usize::from(AUTO_LEVEL.load(Ordering::Relaxed).min(2))])
+    } else {
+        cap
+    }
+}
+
 /// The settings as last read or kept: read once, not every frame.
 static SETTINGS: Mutex<Option<Settings>> = Mutex::new(None);
 
@@ -106,6 +137,13 @@ fn read_level(game: &Game<'_>, key: &str, default: u8) -> u8 {
     game.native_setting(ID, key)
         .and_then(|v| v.trim().parse::<u8>().ok())
         .filter(|v| *v <= 2)
+        .unwrap_or(default)
+}
+
+fn read_upto(game: &Game<'_>, key: &str, default: u8, max: u8) -> u8 {
+    game.native_setting(ID, key)
+        .and_then(|v| v.trim().parse::<u8>().ok())
+        .filter(|v| *v <= max)
         .unwrap_or(default)
 }
 
@@ -128,6 +166,9 @@ pub(super) fn settings(game: &Game<'_>) -> Settings {
         collapse: read_on(game, "collapse", d.collapse),
         amount: read_level(game, "amount", d.amount),
         life: read_level(game, "life", d.life),
+        water_color: read_upto(game, "water_color", d.water_color, 5),
+        cap: read_level(game, "cap", d.cap),
+        auto: read_on(game, "auto", d.auto),
     };
     *kept = Some(s);
     s
@@ -142,6 +183,9 @@ fn store(game: &Game<'_>, s: Settings) {
     game.native_set_setting(ID, "collapse", if s.collapse { "true" } else { "false" });
     game.native_set_setting(ID, "amount", &s.amount.to_string());
     game.native_set_setting(ID, "life", &s.life.to_string());
+    game.native_set_setting(ID, "water_color", &s.water_color.to_string());
+    game.native_set_setting(ID, "cap", &s.cap.to_string());
+    game.native_set_setting(ID, "auto", if s.auto { "true" } else { "false" });
     if !s.enabled {
         clear_state();
     }
@@ -195,6 +239,37 @@ pub(super) fn list(mods: &mut Vec<NativeMod>) {
 }
 
 /// The mod's page: the main switch, then each system, then amount and life.
+/// A water colour chosen in the mod's page: applied to every biome when the
+/// colour applies (`refresh_biome_colors` rebuilds the terrain with it). The
+/// mesher tints water per biome at mesh time, so one rebuild restyles it.
+pub(super) fn biome_colors(game: &Game<'_>, colors: &mut horizon_client::biome::BiomeColors) {
+    let s = settings(game);
+    if s.water_color > 0 {
+        colors.water = WATER_COLORS[usize::from(s.water_color - 1).min(4)];
+    }
+}
+
+/// A world loaded: the stored colour applies again there.
+pub(super) fn level_load(_game: &mut Game<'_>, _dimension: &str) {
+    COLORS_PENDING.store(true, Ordering::Relaxed);
+}
+
+/// Each frame: keep the frame time while in a world (the auto-tune reads it)
+/// and apply a water colour that is waiting for a world to apply in.
+pub(super) fn frame(game: &mut Game<'_>, elapsed: std::time::Duration) {
+    if game.native_window() {
+        let sample = (elapsed.as_secs_f32() * 100_000.0).clamp(1.0, 250_000.0) as u32;
+        let prev = i64::from(FRAME_MS.load(Ordering::Relaxed));
+        let next = (prev + (i64::from(sample) - prev) / 8).clamp(1, 250_000);
+        FRAME_MS.store(next as u32, Ordering::Relaxed);
+        let ms = (next / 100) as u32;
+        AUTO_LEVEL.store(if ms > 25 { 2 } else if ms > 17 { 1 } else { 0 }, Ordering::Relaxed);
+    }
+    if COLORS_PENDING.swap(false, Ordering::Relaxed) && game.native_window() {
+        game.refresh_biome_colors();
+    }
+}
+
 pub(super) fn page(game: &Game<'_>, mod_id: &str, labels: &mut Vec<String>) {
     if mod_id != ID {
         return;
@@ -205,10 +280,12 @@ pub(super) fn page(game: &Game<'_>, mod_id: &str, labels: &mut Vec<String>) {
     let names = if vi {
         [
             "Physics", "Đập khối", "Nước", "Vật phẩm", "Sụp đổ", "Số mảnh", "Thời gian",
+            "Màu nước", "Giới hạn mảnh", "Tự động tối ưu", "Đặt lại tất cả",
         ]
     } else {
         [
             "Physics", "Fracture", "Water", "Items", "Collapse", "Pieces", "Lifetime",
+            "Water color", "Piece cap", "Auto-tune", "Reset all",
         ]
     };
     labels.push(format!("{}: {}", names[0], if s.enabled { on } else { off }));
@@ -226,10 +303,32 @@ pub(super) fn page(game: &Game<'_>, mod_id: &str, labels: &mut Vec<String>) {
         names[6],
         ["Ngắn", "Vừa", "Lâu"][usize::from(s.life.min(2))]
     ));
+    let color_names: [&str; 6] = if vi {
+        ["Mặc định", "Axit", "Cam", "Đỏ máu", "Biển", "Phản chiếu"]
+    } else {
+        ["Default", "Acid", "Orange", "Blood", "Sea", "Reflective"]
+    };
+    labels.push(format!(
+        "{}: {}",
+        names[7],
+        color_names[usize::from(s.water_color.min(5))]
+    ));
+    let cap_names: [&str; 3] = if vi {
+        ["Cao", "Vừa", "Thấp"]
+    } else {
+        ["High", "Medium", "Low"]
+    };
+    labels.push(format!(
+        "{}: {}",
+        names[8],
+        cap_names[usize::from(s.cap.min(2))]
+    ));
+    labels.push(format!("{}: {}", names[9], if s.auto { on } else { off }));
+    labels.push(names[10].into());
 }
 
 /// A click on the page: flips a switch, or steps a level round.
-pub(super) fn page_click(game: &Game<'_>, mod_id: &str, button: usize) {
+pub(super) fn page_click(game: &mut Game<'_>, mod_id: &str, button: usize) {
     if mod_id != ID {
         return;
     }
@@ -243,9 +342,23 @@ pub(super) fn page_click(game: &Game<'_>, mod_id: &str, button: usize) {
         4 => s.collapse = !s.collapse,
         5 => s.amount = next(s.amount),
         6 => s.life = next(s.life),
+        7 => s.water_color = (s.water_color + 1) % 6,
+        8 => s.cap = next(s.cap),
+        9 => s.auto = !s.auto,
+        10 => {
+            // Reset every setting; the colour applies on the next frame.
+            s = Settings::default();
+            store(game, s);
+            COLORS_PENDING.store(true, Ordering::Relaxed);
+            return;
+        }
         _ => return,
     }
     store(game, s);
+    if button == 7 {
+        // The colour applies on the next frame, in the world.
+        COLORS_PENDING.store(true, Ordering::Relaxed);
+    }
 }
 
 // ---- the pieces --------------------------------------------------------------------
@@ -374,7 +487,7 @@ pub(super) fn spawn(game: &Game<'_>, pos: [i32; 3], state: BlockStateId) {
         });
     }
     all.seed = seed;
-    let over = all.pieces.len().saturating_sub(MAX_PIECES);
+    let over = all.pieces.len().saturating_sub(live_cap(s));
     if over > 0 {
         all.pieces.drain(..over);
     }
