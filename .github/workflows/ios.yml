@@ -270,10 +270,12 @@ jobs:
           cargo build --release --keep-going --target "$IOS_TARGET" -p horizon-ios-game \
             --message-format short 2>&1 | tee build.log || failed=1
           grep -E '^[^ ].*\.rs:[0-9]+:[0-9]+: error|^error(\[|:| )|panicked at|linking with|could not compile' \
-            build.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+            build.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done || true
+          # `set -e` would abort here when grep finds nothing (a clean build): only cargo's
+          # own failure fails the step.
           if [ "${failed:-0}" = 1 ]; then
             # The job log is on a host this repo cannot read back: put the tail in annotations.
-            tail -30 build.log | while IFS= read -r line; do echo "::error::build.log: $line"; done
+            tail -30 build.log | while IFS= read -r line; do echo "::error::build.log: $line"; done || true
             exit 1
           fi
       - uses: actions/upload-artifact@v4
