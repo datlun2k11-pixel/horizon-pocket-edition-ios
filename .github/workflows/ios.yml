@@ -72,10 +72,6 @@ on:
         description: Also build and start it in the Simulator
         type: boolean
         default: false
-      check:
-        description: "Linux cargo check of the staged source only (no macOS jobs; for when their runners are short)"
-        type: boolean
-        default: false
 permissions:
   contents: read
 concurrency:
@@ -203,9 +199,11 @@ jobs:
           if-no-files-found: error
 
   # The staged source type-checked on Linux: the mods' glue only exists after the stage
-  # applies it, and GitHub's macOS arm64 runners have been short. The .ipa still needs them.
+  # applies it, and GitHub's macOS arm64 runners have been short. Dispatched with
+  # artifact=compile-check (the dispatch API reads inputs from the default branch, so the
+  # mode rides an input that is already there); the .ipa still needs those runners.
   compile:
-    if: ${{ inputs.check }}
+    if: ${{ inputs.artifact == 'compile-check' }}
     needs: stage
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -240,7 +238,7 @@ jobs:
   ipa:
     # After the stage when there is one (a build without those mods has none).
     needs: stage
-    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && !inputs.check }}
+    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && inputs.artifact != 'compile-check' }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 240
     env:
@@ -496,7 +494,7 @@ jobs:
   simulator:
     needs: stage
     # Not for the mod builds service's builds (mod-build.yml), which a player waits on.
-    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && (inputs.simulator || !inputs.artifact) && !inputs.check }}
+    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && (inputs.simulator || !inputs.artifact) && inputs.artifact != 'compile-check' }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 180
     env:
