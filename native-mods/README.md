@@ -2,7 +2,8 @@
 
 `wrench` is Starling's own example. `sound_physics`, `block_debris`, `physics`, `orbital`,
 `freecam`, `freelook`, `vein_miner`, `footsteps`, `lively_hands`, `death_coords`,
-`durability_notifier` and `day_clock` are this fork's own (below). `liteminer` is
+`durability_notifier`, `day_clock`, `light_overlay` and `auto_tool` are this fork's own
+(below). `liteminer` is
 bartekchomik26-dotcom's LiteMiner 1.0.0 for Horizon
 (https://github.com/bartekchomik26-dotcom/Liteminer-rust, a port of iamkaf's Liteminer), ported to
 this fork (below). `block_counter`, `low_health_alert`, `fps_hud`, `accurate_block_placement`,
@@ -52,6 +53,8 @@ edition is built from exactly these sources.
 | `block_counter` | Block Counter 1.0.0 | HNMod channel. The blocks the player broke, this session and in all (kept in its settings), in a corner; each count can be reset from its page | MIT |
 | `low_health_alert` | Low Health Alert 1.0.0 | HNMod channel. At 2 to 6 hearts or less the screen's edges pulse red (faster the lower), and on the drop a line in the action bar and a heartbeat say so; quiet in creative and spectator | MIT |
 | `fps_hud` | FPS & CPS HUD 1.0.0 | HNMod channel. Frames a second in a corner, green, yellow or red by how smooth, with the 1% low and slowest frame and clicks a second if wanted | MIT |
+| `light_overlay` | Light Overlay 1.0.0 | The light level of the block the crosshair is on, in a corner: red where a mob could spawn (light at or under the spawn threshold, 0 to 15 from its page), yellow one above it, green safe; the Light Overlay key (F7 by default) or the page's button hides it. In the spirit of the Light Overlay mod (an F7-style survival helper); written anew, no code taken | MIT |
+| `auto_tool` | Auto Tool 1.0.0 | As the attack goes down on a block, the hotbar switches to the stack that breaks it fastest among those that may harvest it, judged by the game's own tool rules (`mining_speed`, `correct_for_drops`); the action bar names what was picked, the Auto Tool key (G by default) pauses it. In the spirit of the Auto Tool helper mods; written anew, no code taken | MIT |
 | `accurate_block_placement` | Accurate Block Placement Reborn 1.0.0 | HNMod channel. A held Use with a block places at once on every new spot the view comes to and adds nothing while the view stays (before `remote_handle_input`, the held Use's timer); building backwards a block a step; only in the player's own worlds unless asked. After Accurate Block Placement: Reborn (Clayborn, Flourick, schwar, KadTheHunter; MIT); written anew | MIT |
 | `bridgingmod_pe` | Bridging Mod 1.0.0 | HNMod channel. Bedrock-style reach-around bridging: with the crosshair out past a block's edge, Use places against that block's side in the gap looked into (`remote_use` HEAD, the hit given to the game's own use), with a see-through outline; on the client, so on any server. After squeeglii's Bridging Mod (MIT); written anew. Replaces the registry's server-side `bridgingmod` 0.2.2, which waited for an air click this edition never sends with a block in hand | MIT |
 | `punchy_pe` | Punchy PE 1.0.0 | HNMod channel. First-person clips after Punchy!: a three-hit sword combo and a critical clip, mining start/loop/end by tool, chewing, a placing reach, an item-switch dip, swinging lanterns and torches and an idle inspect (the pose put on `HandSway::to_world`'s return, as Lively Hands does); each part has a switch and there is a Strength | MIT |

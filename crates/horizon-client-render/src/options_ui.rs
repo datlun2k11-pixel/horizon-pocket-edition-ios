@@ -4441,6 +4441,51 @@ impl OptionsUi {
         let Some(page) = &m.native else {
             return rows;
         };
+        // The mod's own keys, one row each: its name with the key it is on (the `> ... <`
+        // while a press is waited for, `[ ]` where it clashes with another binding) and Reset
+        // beside it — the Key Binds page's rows for the mod, on the mod's own page, so a
+        // player who came to rebind a mod's activation key finds it where the mod is.
+        for (k, mapping) in page.mappings.iter().enumerate() {
+            let (key, modifiers) = s.mods.binding(
+                &m.id,
+                &mapping.id,
+                (mapping.key.as_str(), mapping.modifiers),
+            );
+            let at_default = key == mapping.key && modifiers == mapping.modifiers;
+            let mut message = tr(&mapping.label).append(": ").append(binding_text(&key, modifiers));
+            if !key_conflicts(
+                s,
+                &m.id,
+                &mapping.id,
+                &key,
+                modifiers,
+                mapping.context,
+                at_default,
+            )
+            .is_empty()
+            {
+                message = Text::literal("[ ")
+                    .append(message.with_color(text::WHITE))
+                    .append(" ]")
+                    .with_color(text::YELLOW);
+            }
+            if self.selected_mod_key == Some((i, k)) {
+                message = Text::literal("> ")
+                    .append(message.with_style(&Style {
+                        color: Some(text::WHITE),
+                        underlined: Some(true),
+                        ..Style::default()
+                    }))
+                    .append(" <")
+                    .with_color(text::YELLOW);
+            }
+            let change = button(0.0, 0.0, 230.0, message, Act::ModKey(i, k));
+            let reset = button(0.0, 0.0, 70.0, tr("controls.reset"), Act::ResetModKey(i, k));
+            rows.push(Row::Buttons(
+                change,
+                Some(if at_default { inactive(reset) } else { reset }),
+            ));
+        }
         for (j, setting) in page.settings.iter().enumerate() {
             let widget = match (&setting.value, u16::try_from(i), u16::try_from(j)) {
                 (crate::mod_list::NativeSettingValue::Range { .. }, Ok(i), Ok(j)) => Widget {
