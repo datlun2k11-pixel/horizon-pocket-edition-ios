@@ -852,10 +852,22 @@ def _adapt_voice_chat(files: dict[str, bytes]) -> None:
     files["horizon-mod.toml"] = strip_native_patches(files["horizon-mod.toml"])
     _drop_mixins_dir(files)
 
-    # 1. Add `cpal = "0.16"` (matching root `Cargo.lock` `cpal 0.16.0`) to `Cargo.toml`.
+    # 1. Add `cpal = "0.16"` (matching root `Cargo.lock` `cpal 0.16.0`) to `Cargo.toml`, and the
+    # crates the microphone's iOS side needs (AVAudioSession permission and category; all three
+    # versions the workspace `Cargo.lock` already carries, so `--locked` still holds).
     cargo_toml = files["Cargo.toml"].decode("utf-8")
     assert 'aes-gcm = "0.10"' in cargo_toml, "voice_chat: expected aes-gcm in Cargo.toml"
-    cargo_toml = cargo_toml.replace('aes-gcm = "0.10"\n', 'aes-gcm = "0.10"\ncpal = "0.16"\n', 1)
+    cargo_toml = cargo_toml.replace(
+        'aes-gcm = "0.10"\n',
+        'aes-gcm = "0.10"\n'
+        'cpal = "0.16"\n'
+        'objc2 = "0.6"\n'
+        'objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString"] }\n'
+        'block2 = "0.6"\n',
+        1,
+    )
+    assert 'cpal = "0.16"' in cargo_toml, "voice_chat: cpal not added to Cargo.toml"
+    assert 'objc2 = "0.6"' in cargo_toml, "voice_chat: objc2 not added to Cargo.toml"
     files["Cargo.toml"] = cargo_toml.encode("utf-8")
 
     # 2. Enable Opus in-band FEC + mobile complexity in `src/engine/opus.rs`.
@@ -1011,12 +1023,66 @@ impl Drop for CpalAudio {
     }
 }
 
+/// The microphone's permission asked once and the audio session put where an input exists:
+/// an Ambient session (what the game has without a microphone) has no input at all, which cpal
+/// meets as "no usable microphone format". PlayAndRecord, mixed with other apps' sound and on
+/// the speaker, as the game's own voice chat uses it.
+#[cfg(target_os = "ios")]
+fn prepare_session() {
+    use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+    use objc2_foundation::NSString;
+    use std::sync::Once;
+
+    fn session() -> Option<Retained<AnyObject>> {
+        // SAFETY: a class method returning the shared session; any thread may call it.
+        unsafe { msg_send![class!(AVAudioSession), sharedInstance] }
+    }
+
+    static ASK: Once = Once::new();
+    ASK.call_once(|| {
+        let Some(session) = session() else { return };
+        let answered = block2::RcBlock::new(|granted: objc2::runtime::Bool| {
+            let _ = granted.as_bool();
+        });
+        // SAFETY: the session copies the block and calls it once, on any thread.
+        let _: () = unsafe { msg_send![&*session, requestRecordPermission: &*answered] };
+    });
+    let Some(session) = session() else { return };
+    let category = NSString::from_str("AVAudioSessionCategoryPlayAndRecord");
+    let mode = NSString::from_str("AVAudioSessionModeDefault");
+    // mixWithOthers | allowBluetooth | defaultToSpeaker.
+    let options: usize = 0x1 | 0x4 | 0x8;
+    // SAFETY: `setCategory:mode:options:error:` with two strings, the options' bits and no
+    // error wanted (the BOOL says enough).
+    let _: bool = unsafe {
+        msg_send![
+            &*session,
+            setCategory: &*category,
+            mode: &*mode,
+            options: options,
+            error: std::ptr::null_mut::<*mut AnyObject>()
+        ]
+    };
+    // SAFETY: `setActive:error:`, no error wanted.
+    let _: bool = unsafe {
+        msg_send![
+            &*session,
+            setActive: true,
+            error: std::ptr::null_mut::<*mut AnyObject>()
+        ]
+    };
+}
+
+#[cfg(not(target_os = "ios"))]
+fn prepare_session() {}
+
 fn open_streams(
     host: &cpal::Host,
     choice: &DeviceChoice,
     mixer: &Arc<Mutex<Mixer>>,
     mic: &Arc<MicQueue>,
 ) -> (Option<Stream>, Option<Stream>, Devices) {
+    prepare_session();
     let (output, out_info) = match pick_device(host, &choice.1, false)
         .ok_or_else(|| "no speakers".into())
         .and_then(|d| open_output(&d, mixer.clone()))
@@ -1077,7 +1143,13 @@ fn choose(
     let usable = |f: SampleFormat| {
         matches!(
             f,
-            SampleFormat::F32 | SampleFormat::I16 | SampleFormat::I32 | SampleFormat::U16
+            SampleFormat::F32
+                | SampleFormat::I16
+                | SampleFormat::I32
+                | SampleFormat::U16
+                | SampleFormat::U8
+                | SampleFormat::I8
+                | SampleFormat::F64
         )
     };
     let at_48k = |c: &cpal::SupportedStreamConfigRange| {
@@ -1199,6 +1271,9 @@ fn open_input(device: &cpal::Device, mic: Arc<MicQueue>) -> Result<(Stream, Stri
             input::<i32>(device, &config, mic, |v| (v as f64 / 2147483648.0) as f32)
         }
         SampleFormat::U16 => input::<u16>(device, &config, mic, |v| v as f32 / 32768.0 - 1.0),
+        SampleFormat::U8 => input::<u8>(device, &config, mic, |v| v as f32 / 128.0 - 1.0),
+        SampleFormat::I8 => input::<i8>(device, &config, mic, |v| v as f32 / 128.0),
+        SampleFormat::F64 => input::<f64>(device, &config, mic, |v| v as f32),
         _ => return Err("no usable microphone format".into()),
     }?;
     stream.play().map_err(|e| e.to_string())?;

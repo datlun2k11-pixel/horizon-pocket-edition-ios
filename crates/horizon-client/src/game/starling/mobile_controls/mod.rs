@@ -571,8 +571,12 @@ impl Game<'_> {
         let (voice_on, mic_live) = (self.voice.enabled(), self.voice.mic_on());
         // The mods' buttons (game/pocket/mod_keys.rs): in the editor while a mod they are for is
         // in the app, and there while one is on.
-        use super::mod_keys::{ADD_WAYPOINT, VOICE_MUTE, ZOOM};
+        use super::mod_keys::{ADD_WAYPOINT, PUSH_TO_TALK, VOICE_MENU, VOICE_MUTE, ZOOM};
         let zoom_mod = (self.mod_button_built(&ZOOM), self.mod_button_ready(&ZOOM));
+        let voice_menu_mod = (
+            self.mod_button_built(&VOICE_MENU),
+            self.mod_button_ready(&VOICE_MENU),
+        );
         let waypoint_mod = (
             self.mod_button_built(&ADD_WAYPOINT),
             self.mod_button_ready(&ADD_WAYPOINT),
@@ -597,6 +601,8 @@ impl Game<'_> {
         // controls (and the editor's).
         tc.voice_in_app = true;
         tc.voice_available = voice_on || mod_voice_on;
+        // The voice menu and push-to-talk: the voice mod's own keys, in a world with others.
+        tc.voice_menu_available = voice_menu_mod.1 && mod_voice_on;
         tc.voice_muted = if voice_on { !mic_live } else { mod_voice_muted };
         tc.context_use = tc.settings.contextual_interact && context_use;
         tc.goy_rendered_by_ui = true;
@@ -658,6 +664,8 @@ impl Game<'_> {
         let debug = std::mem::take(&mut tc.debug_requested);
         let settings = std::mem::take(&mut tc.settings_requested);
         let voice = std::mem::take(&mut tc.voice_requested);
+        let voice_menu = std::mem::take(&mut tc.voice_menu_requested);
+        let ptt = tc.ptt_held();
         let waypoints = std::mem::take(&mut tc.waypoints_requested);
         let add_waypoint = std::mem::take(&mut tc.add_waypoint_requested);
         let bridge_tapped = std::mem::take(&mut tc.bridge_requested);
@@ -702,6 +710,15 @@ impl Game<'_> {
                 self.mod_key_tap(&VOICE_MUTE);
             }
         }
+        if voice_menu && mod_voice_on && !in_menu {
+            self.mod_key_tap(&VOICE_MENU);
+        }
+        // Push-to-talk: the voice mod's key down while the button is held, as the keyboard's.
+        self.mod_key_hold(
+            "touch",
+            &PUSH_TO_TALK,
+            ptt && mod_voice_on && !in_menu && !editing && self.focused,
+        );
         self.mod_key_hold("touch", &ZOOM, zoom);
         if waypoints && !in_menu {
             self.mod_key_tap(&super::mod_keys::WAYPOINTS);
