@@ -900,7 +900,7 @@ impl Game<'_> {
         }
         // Hidden for a recording, the hub and the top bar take no touches off a menu; over a
         // menu they still do, so Mouse and Back stay reachable.
-        if !(recording && !self.pad_in_menu()) {
+        if !recording || self.pad_in_menu() {
             match self.android_aux_touch(t, events, id) {
                 Ok(true) => {
                     // Horizon PE: which touch this ate (the reports say "clicks but nothing
