@@ -302,6 +302,11 @@ pub struct TouchControls {
     last_marker: Option<([f32; 2], Instant)>,
     last_sneak_tap: Option<Instant>,
     sprint_latched: bool,
+    /// Horizon PE: the Rec button hid every touch button for a recording: `visible` is false
+    /// for all of them (drawn, hit and grabbed for nothing), while the camera still turns
+    /// under a finger. Kept in step with `TouchUi::recording_hidden` at the two taps that
+    /// change it; not saved, so a fresh start shows the buttons again.
+    pub recording_hidden: bool,
 }
 
 impl Default for TouchControls {
@@ -369,6 +374,7 @@ impl Default for TouchControls {
             last_marker: None,
             last_sneak_tap: None,
             sprint_latched: false,
+            recording_hidden: false,
         }
     }
 }
@@ -655,6 +661,11 @@ impl TouchControls {
         }
     }
     pub fn visible(&self, c: Control) -> bool {
+        // Horizon PE: the Rec button hides every touch button for a recording: nothing draws
+        // under it and no finger grabs one, while `update` still turns the camera.
+        if self.recording_hidden {
+            return false;
+        }
         if !self.in_app(c) {
             return false;
         }
@@ -935,6 +946,11 @@ impl TouchControls {
             self.hud_opacity_scale
         });
         if self.hud_opacity_scale <= 0.001 && self.editor.is_none() {
+            return;
+        }
+        // Horizon PE: hidden for a recording, not one of the controls draws — the drawer
+        // (`draw_drawer`) with them. Off a menu only: over a menu the buttons it needs stay.
+        if self.recording_hidden && !self.in_menu {
             return;
         }
         let (w, h) = (b.width, b.height);
@@ -1273,6 +1289,11 @@ impl TouchControls {
         if !self.settings.drawer.enabled {
             return;
         }
+        // Horizon PE: hidden for a recording, the drawer is not there either — matching
+        // where its handle takes no taps (`update`).
+        if self.recording_hidden {
+            return;
+        }
         let Some(panel) = self.drawer_panel() else {
             // Closed: draw the handle tab only.
             if let Some(handle) = self.drawer_handle() {
@@ -1364,8 +1385,9 @@ impl TouchControls {
         if self.custom_update(id, point, started, ended) {
             return [0.0; 2];
         }
-        // Drawer handle: a tap toggles the drawer open/closed.
-        if started && self.drawer_handle_at(point) {
+        // Drawer handle: a tap toggles the drawer open/closed. Hidden for a recording, the
+        // drawer's handle is not there to tap either.
+        if started && !self.recording_hidden && self.drawer_handle_at(point) {
             self.toggle_drawer();
             self.fingers.insert(id, (Role::Ignore, point));
             return [0.0; 2];

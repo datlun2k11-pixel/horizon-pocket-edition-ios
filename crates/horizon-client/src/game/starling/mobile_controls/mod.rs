@@ -781,6 +781,12 @@ impl Game<'_> {
             return;
         }
         let tc = &self.mobile.controls;
+        // Horizon PE: the Rec button's recording view: the top bar ("...", Rec, Mouse, Back)
+        // and the hub's "H" draw nothing, over a world or over a menu's own buttons; the
+        // touch buttons themselves answer to `TouchControls::visible`, which is false for
+        // every one of them off a menu. A menu keeps its buttons: they are needed to leave.
+        let recording = self.mobile.ui.recording_hidden;
+        let menu_now = self.pad_in_menu();
         // Starling: while editing, only Horizon Android's editor draws. `TouchControls::draw`
         // would add Horizon's own editor (Done, Grid, Add buttons...) under its canvas, seen
         // through it but never reached by a touch.
@@ -795,13 +801,15 @@ impl Game<'_> {
             ) {
                 tc.draw(b, &self.gui.atlas);
             }
-            ui::draw_goy_hud(
-                tc,
-                b,
-                &self.gui.atlas,
-                self.pad_in_menu(),
-                self.mobile.ui.virtual_mouse,
-            );
+            if !recording || menu_now {
+                ui::draw_goy_hud(
+                    tc,
+                    b,
+                    &self.gui.atlas,
+                    self.pad_in_menu(),
+                    self.mobile.ui.virtual_mouse,
+                );
+            }
             let insets = self.button_safe_insets(b);
             let area = hud_room::HudArea::begin(b, insets);
             note_hub_layout(
@@ -811,10 +819,14 @@ impl Game<'_> {
                 b.width,
                 self.mobile.ui.utility_offset_y,
             );
-            self.mobile.ui.draw(b, &self.gui.atlas, self.pad_in_menu());
-            self.mobile
-                .ui
-                .draw_floating_menu(b, &self.gui.atlas, &tc.settings);
+            if !recording || menu_now {
+                self.mobile.ui.draw(b, &self.gui.atlas, self.pad_in_menu());
+            }
+            if !recording {
+                self.mobile
+                    .ui
+                    .draw_floating_menu(b, &self.gui.atlas, &tc.settings);
+            }
             area.finish(b);
         }
         ui::draw_hud_editor(tc, b, &self.gui.atlas, &tc.settings.preset_id, None);
@@ -847,6 +859,24 @@ impl Game<'_> {
             t.location.x as f32 / w.max(1) as f32,
             t.location.y as f32 / h.max(1) as f32,
         ];
+        // Horizon PE: the recording view (the Rec button): the corner the touch buttons were
+        // in brings them back, a tap there is the only one they take. Everything else is
+        // theirs to the world again: the camera turns under a finger as with F1's HUD hidden,
+        // and no button is under one. A menu keeps its own buttons (`touch_menu_owns` above
+        // and `pad_in_menu` in what follows): they are needed to leave it.
+        let recording = self.mobile.ui.recording_hidden;
+        if recording
+            && t.phase == TouchPhase::Started
+            && !self.pad_in_menu()
+            && p[0] < 120.0
+            && p[1] < 70.0
+        {
+            self.mobile.ui.recording_hidden = false;
+            self.mobile.controls.recording_hidden = false;
+            self.audio.play_button_click();
+            self.android_touch_haptic(10);
+            return;
+        }
         if self.mobile.controls.editor.is_some() {
             horizon_client::android_control_ui::touch_hud_editor(
                 &mut self.mobile.controls,
@@ -862,31 +892,39 @@ impl Game<'_> {
             return;
         }
         if t.phase == TouchPhase::Started
+            && (!recording || self.pad_in_menu())
             && let Some(out) = self.mobile.ui.keyboard_touch(&mut b, &self.gui.atlas, p)
         {
             self.android_preset_typing(&out);
             return;
         }
-        match self.android_aux_touch(t, events, id) {
-            Ok(true) => {
-                // Horizon PE: which touch this ate (the reports say "clicks but nothing
-                // opens": a tap this consumes never reaches the menu behind it).
-                log::info!(
-                    "Horizon: touch {:?} at ({:.0},{:.0}) eaten by aux controls",
-                    t.phase,
-                    t.location.x,
-                    t.location.y
-                );
-                self.mobile_click_feedback();
-                return;
+        // Hidden for a recording, the hub and the top bar take no touches off a menu; over a
+        // menu they still do, so Mouse and Back stay reachable.
+        if !(recording && !self.pad_in_menu()) {
+            match self.android_aux_touch(t, events, id) {
+                Ok(true) => {
+                    // Horizon PE: which touch this ate (the reports say "clicks but nothing
+                    // opens": a tap this consumes never reaches the menu behind it).
+                    log::info!(
+                        "Horizon: touch {:?} at ({:.0},{:.0}) eaten by aux controls",
+                        t.phase,
+                        t.location.x,
+                        t.location.y
+                    );
+                    self.mobile_click_feedback();
+                    return;
+                }
+                Err(e) => {
+                    log::warn!("Touch: {e}");
+                    return;
+                }
+                _ => {}
             }
-            Err(e) => {
-                log::warn!("Touch: {e}");
-                return;
-            }
-            _ => {}
         }
-        if t.phase == TouchPhase::Started && self.orbital_hud_touch([b.width, b.height], p) {
+        if t.phase == TouchPhase::Started
+            && !recording
+            && self.orbital_hud_touch([b.width, b.height], p)
+        {
             self.mobile.controls.ignore(t.id);
             self.audio.play_button_click();
             self.android_touch_haptic(10);
@@ -2376,6 +2414,21 @@ impl Game<'_> {
                         self.android_sync_pointer();
                     }
                     Action::More => self.mobile.ui.expanded = !self.mobile.ui.expanded,
+                    // Horizon PE: the Rec button. In-world with the buttons up it hides
+                    // them; they are gone then, so the arm is reached again over a menu
+                    // (where the buttons still show to be usable) or on a fresh press:
+                    // everything comes back.
+                    Action::RecordingHide => {
+                        let hide = !self.mobile.ui.recording_hidden;
+                        self.mobile.ui.recording_hidden = hide;
+                        self.mobile.controls.recording_hidden = hide;
+                        if hide {
+                            self.mobile.ui.expanded = false;
+                            self.mobile.ui.floating_menu = false;
+                        }
+                        self.audio.play_button_click();
+                        self.android_touch_haptic(10);
+                    }
                     Action::Keyboard => {
                         if mobile_platform::active() {
                             mobile_platform::hide();

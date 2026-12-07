@@ -166,6 +166,27 @@ const EARLIER_1_1_4_AGO: Earlier = Earlier {
 const FIXED_1_1_5: &[&str] =
     &["A server's resource pack, as on CubeCraft, no longer spoils the touch buttons."];
 
+/// 1.1.6's notes under a later release's: all of them (it had no Controls part).
+const EARLIER_1_1_6: Earlier = Earlier {
+    heading: "In 1.1.6",
+    version: "1.1.6",
+    controls: &[],
+    new: &[
+        "Packs made for Entity Texture Features, like Patrix, now look as meant.",
+        "Mob textures follow a pack's rules: name, biome, health, items, time and more.",
+        "Random mob models: a pack's numbered models are picked per mob.",
+        "New mods: Death Coordinates, Durability Notifier and Day Clock.",
+        "Orbital Laser: 15 orbital strikes, the Uplink wheel and touch controls.",
+        "Voice Chat in LAN, Shared Worlds, Earshot and Horizon Voice Chat.",
+        "LiteMiner, Punchy PE, Actions & Stuff PE, Bridging and Physics.",
+        "Full 298-project Horizon Catalog, Resource Packs and Vietnamese UI.",
+    ],
+    fixed: &[
+        "Turning a broken resource pack on or off no longer closes the game.",
+        "Big resource packs fit on iPhones with less memory.",
+    ],
+};
+
 /// 1.1.5's notes under a later release's: all of them (a fix alone).
 const EARLIER_1_1_5: Earlier = Earlier {
     heading: "In 1.1.5, the release before",
@@ -176,6 +197,35 @@ const EARLIER_1_1_5: Earlier = Earlier {
 };
 
 const NOTES: &[Notes] = &[
+    Notes {
+        version: "1.1.7",
+        // This fork's own release: the unlocked frame cap, the Rec button, the pause Mods row.
+        controls: &[],
+        new: &[
+            "The frame cap starts unlocked: up to 260 FPS, or lock 60 with VSync.",
+            "Rec button: hide every touch button while you record video.",
+            "Tap the top-left corner to bring the buttons back.",
+            "Mods in the pause menu: the list opens without leaving the world.",
+            "Light Overlay and Auto Tool ported: they run without Java now.",
+            "Join LAN worlds without a Microsoft account.",
+            "A mod's own keys sit on its page in Options > Mods.",
+        ],
+        fixed: &[
+            "The build button takes Voice Chat and Horizon Physics again.",
+            "The Vietnamese Catalog and mod pages show on every screen.",
+        ],
+        // This fork's 1.1.6 and the releases before it: said again, the newest first.
+        earlier: &[
+            EARLIER_1_1_6,
+            EARLIER_1_1_5,
+            EARLIER_1_1_4_AGO,
+            EARLIER_1_1_3,
+            EARLIER_1_1_2,
+            EARLIER_1_1_1,
+            EARLIER_1_1_0,
+        ],
+        mods_list: true,
+    },
     Notes {
         version: "1.1.6",
         // This fork's own release: packs made for Entity Texture and Model Features, mods.
@@ -701,6 +751,15 @@ mod tests {
             carried,
             ["1.1.5", "1.1.4", "1.1.3", "1.1.2", "1.1.1", "1.1.0"]
         );
+        // 1.1.7 carries 1.1.6, then the same six.
+        let newest = super::notes("1.1.7").expect("1.1.7's notes");
+        let carried: Vec<_> = newest.earlier.iter().map(|e| e.version).collect();
+        assert_eq!(
+            carried,
+            [
+                "1.1.6", "1.1.5", "1.1.4", "1.1.3", "1.1.2", "1.1.1", "1.1.0"
+            ]
+        );
         // Its 1.1.2 part names the New mods button: the card has it.
         assert!(notes.mods_list);
         let older = super::notes("1.1.2").expect("1.1.2's notes");
@@ -739,8 +798,9 @@ mod tests {
             }
         }
         assert_eq!(
-            carried, 21,
-            "1.1.1 carries one release, 1.1.2 two, 1.1.3 three, 1.1.4 four, 1.1.5 five, 1.1.6 six"
+            carried, 28,
+            "1.1.1 carries one release, 1.1.2 two, 1.1.3 three, 1.1.4 four, 1.1.5 five, \
+             1.1.6 six, 1.1.7 seven"
         );
     }
 

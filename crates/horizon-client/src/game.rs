@@ -5133,7 +5133,12 @@ impl Game<'_> {
             self.native_render_gui_pre(&mut gui_canceled);
         }
         // RenderGuiEvent.Pre: a mod's cancel hides the HUD as F1 does.
-        let show_hud = !self.ui.hide_gui && !gui_canceled && !self.replay.playing();
+        // Horizon PE: while the Rec button has everything hidden for a recording
+        // (`mobile.ui.recording_hidden`), the HUD goes with the touch buttons: a clean view.
+        let show_hud = !self.ui.hide_gui
+            && !gui_canceled
+            && !self.replay.playing()
+            && !self.mobile.ui.recording_hidden;
         // Hud.extractRenderState asks `Screen.isInGameUi` twice: such a screen
         // defers the subtitles over itself, and keeps them while F1 hides the
         // rest of the HUD.
@@ -11757,6 +11762,25 @@ pub(crate) fn run_with(
             {
                 early_settings.save(&options_txt);
                 log::info!("Horizon: resolution scale from an old phone default to 100%");
+            }
+            if let Err(e) = std::fs::write(&marker, b"") {
+                log::warn!("Horizon: {}: {e}", marker.display());
+            }
+        }
+    }
+    // A phone's first start used to save a frame cap of 60 (graphics.rs
+    // `apply_mobile_defaults`): the cap is unlocked now, and an existing 60 goes to the
+    // slider's Unlimited (260), once. A player who wants 60 sets it back, or locks it with
+    // the launcher's Battery mode; the marker in the app's own files keeps this from asking
+    // again, so a cap picked later stays.
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let marker = options_txt.with_file_name("frame-cap-unlocked");
+        if !marker.exists() {
+            if !first_start && early_settings.max_fps == 60 {
+                early_settings.max_fps = 260;
+                early_settings.save(&options_txt);
+                log::info!("Horizon: the frame cap unlocked from 60 to Unlimited");
             }
             if let Err(e) = std::fs::write(&marker, b"") {
                 log::warn!("Horizon: {}: {e}", marker.display());
