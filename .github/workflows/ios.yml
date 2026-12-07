@@ -235,14 +235,24 @@ jobs:
         run: |
           set -o pipefail
           cargo check --locked -p horizon-client -p horizon-client-render 2>&1 | tee check.log
-      - name: The errors, as annotations (the run's logs have been unreachable)
+      - name: The options UI's tests
+        working-directory: ${{ runner.temp }}/src
+        run: |
+          set -o pipefail
+          cargo test --locked -p horizon-client-render options_ui 2>&1 | tee test.log
+      - name: What failed, as annotations (the run's logs have been unreachable)
         if: failure()
         working-directory: ${{ runner.temp }}/src
         run: |
-          grep -E '^(error|  --> )' check.log | head -100 | sed 's/^/::error:: /' || true
-      - name: The options UI's tests
-        working-directory: ${{ runner.temp }}/src
-        run: cargo test --locked -p horizon-client-render options_ui
+          grep -E '^(error|  --> )' check.log test.log 2>/dev/null | head -80 | sed 's/^/::error:: /' || true
+          tail -120 test.log check.log 2>/dev/null | sed 's/^/::error:: /' || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: compile-logs
+          path: ${{ runner.temp }}/src/*.log
+          retention-days: 3
+          if-no-files-found: ignore
 
   ipa:
     # After the stage when there is one (a build without those mods has none).
