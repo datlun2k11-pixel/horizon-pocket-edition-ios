@@ -72,6 +72,10 @@ on:
         description: Also build and start it in the Simulator
         type: boolean
         default: false
+      check:
+        description: "Linux cargo check of the staged source only (no macOS jobs; for when their runners are short)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -198,10 +202,45 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # The staged source type-checked on Linux: the mods' glue only exists after the stage
+  # applies it, and GitHub's macOS arm64 runners have been short. The .ipa still needs them.
+  compile:
+    if: ${{ inputs.check }}
+    needs: stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: staged-source
+          path: ${{ runner.temp }}/staged
+      - name: Unpack the staged source
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/src"
+          tar -xzf "$RUNNER_TEMP/staged/staged-source.tar.gz" -C "$RUNNER_TEMP/src"
+      - name: Install Rust
+        working-directory: ${{ runner.temp }}/src
+        run: bash tools/ci/rustup_install.sh --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          working-directory: ${{ runner.temp }}/src
+          shared-key: compile-check
+          save-if: true
+      - name: Check the staged source
+        working-directory: ${{ runner.temp }}/src
+        run: cargo check --locked -p horizon-client -p horizon-client-render
+      - name: The options UI's tests
+        working-directory: ${{ runner.temp }}/src
+        run: cargo test --locked -p horizon-client-render options_ui
+
   ipa:
     # After the stage when there is one (a build without those mods has none).
     needs: stage
-    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && !inputs.check }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 240
     env:
@@ -457,7 +496,7 @@ jobs:
   simulator:
     needs: stage
     # Not for the mod builds service's builds (mod-build.yml), which a player waits on.
-    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && (inputs.simulator || !inputs.artifact) }}
+    if: ${{ !cancelled() && (needs.stage.result == 'success' || needs.stage.result == 'skipped') && (inputs.simulator || !inputs.artifact) && !inputs.check }}
     runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 180
     env:
