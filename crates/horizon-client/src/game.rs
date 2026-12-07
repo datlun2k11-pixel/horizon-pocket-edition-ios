@@ -5135,10 +5135,12 @@ impl Game<'_> {
         // RenderGuiEvent.Pre: a mod's cancel hides the HUD as F1 does.
         // Horizon PE: while the Rec button has everything hidden for a recording
         // (`mobile.ui.recording_hidden`), the HUD goes with the touch buttons: a clean view.
-        let show_hud = !self.ui.hide_gui
-            && !gui_canceled
-            && !self.replay.playing()
-            && !self.mobile.ui.recording_hidden;
+        // The touch controls exist on Android and iOS only; elsewhere nothing records.
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        let recording = !self.mobile.ui.recording_hidden;
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let recording = true;
+        let show_hud = !self.ui.hide_gui && !gui_canceled && !self.replay.playing() && recording;
         // Hud.extractRenderState asks `Screen.isInGameUi` twice: such a screen
         // defers the subtitles over itself, and keeps them while F1 hides the
         // rest of the HUD.

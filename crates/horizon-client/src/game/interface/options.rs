@@ -212,6 +212,9 @@ impl Game<'_> {
     /// Opens Options at the native mod `mod_id`'s own settings page (its keys and buttons), the
     /// page its Mods row's Settings opens; a mod's settings key deep-links here (Horizon PE).
     /// Whether the mod's page opened.
+    // The plain library builds (the Android job) do not include the mixins that call this
+    // (punchy's F12 deep link); the game package with mods does, so it is not dead there.
+    #[allow(dead_code)]
     pub(in crate::game) fn open_native_mod_settings(&mut self, mod_id: &str) -> bool {
         self.list_old_native_mods();
         let Some(index) = self

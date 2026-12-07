@@ -4452,7 +4452,9 @@ impl OptionsUi {
                 (mapping.key.as_str(), mapping.modifiers),
             );
             let at_default = key == mapping.key && modifiers == mapping.modifiers;
-            let mut message = tr(&mapping.label).append(": ").append(binding_text(&key, modifiers));
+            let mut message = tr(&mapping.label)
+                .append(": ")
+                .append(binding_text(&key, modifiers));
             if !key_conflicts(
                 s,
                 &m.id,
