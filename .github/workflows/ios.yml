@@ -225,12 +225,19 @@ jobs:
         run: bash tools/ci/rustup_install.sh --profile minimal
       - uses: Swatinem/rust-cache@v2
         with:
-          working-directory: ${{ runner.temp }}/src
+          workspaces: ${{ runner.temp }}/src
           shared-key: compile-check
           save-if: true
       - name: Check the staged source
         working-directory: ${{ runner.temp }}/src
-        run: cargo check --locked -p horizon-client -p horizon-client-render
+        run: |
+          set -o pipefail
+          cargo check --locked -p horizon-client -p horizon-client-render 2>&1 | tee check.log
+      - name: The errors, as annotations (the run's logs have been unreachable)
+        if: failure()
+        working-directory: ${{ runner.temp }}/src
+        run: |
+          grep -E '^(error|  --> )' check.log | head -100 | sed 's/^/::error:: /' || true
       - name: The options UI's tests
         working-directory: ${{ runner.temp }}/src
         run: cargo test --locked -p horizon-client-render options_ui
