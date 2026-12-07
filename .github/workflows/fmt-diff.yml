@@ -25,10 +25,16 @@ jobs:
           git diff --stat
           git diff > fmt.patch
           if [ -s fmt.patch ]; then
+            # One annotation per 4000-character slice: a single ::error loses its tail.
             python3 - <<'PY'
-          text = open('fmt.patch', encoding='utf-8', errors='replace').read()
-          body = text[:60000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
-          print(f"::error title=fmt::{body}")
+          import subprocess
+          files = subprocess.run(['git', 'diff', '--name-only'], capture_output=True, text=True).stdout.split()
+          for i, f in enumerate(files):
+              d = subprocess.run(['git', 'diff', '--', f], capture_output=True, text=True).stdout
+              for j in range(0, len(d), 4000):
+                  part = d[j:j + 4000]
+                  body = part.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                  print(f"::error title=fmt {i}-{j}::{body}")
           PY
             exit 1
           fi
