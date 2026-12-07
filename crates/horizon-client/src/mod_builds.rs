@@ -1045,15 +1045,15 @@ mod tests {
             .filter(|(_, m)| m.hnmod)
             .map(|(id, _)| id.as_str())
             .collect();
+        // physics, Punchy PE and Actions & Stuff PE were dropped from the Catalog's list
+        // (758b57bd7c; their files stay in older-bundles/): the channel is what the list has.
         let expected = [
             "accurate_block_placement",
-            "actions_stuff_pe",
             "block_counter",
             "bridgingmod_pe",
             "fps_hud",
             "liteminer",
             "low_health_alert",
-            "punchy_pe",
         ];
         assert_eq!(channel, expected.into_iter().collect());
         let index = horizon_mod_package::index::Index::parse(&older_catalog()).unwrap();

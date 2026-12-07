@@ -82,7 +82,7 @@ const EARLIER_1_1_0: Earlier = Earlier {
 /// Every change of 1.1.2 a player can see (the owner's word, 2026-11-30): its card scrolls.
 const NEW_1_1_2: &[&str] = &[
     "A build with your mods now takes about 5 minutes, not 30 to 60.",
-    "63 older-format mods are in the Catalog, under Older. Tap New mods to see them.",
+        "60 older-format mods are in the Catalog, under Older. Tap New mods to see them.",
     "ViaHorizon in the Catalog joins servers of older versions, 1.8 up to 1.21.",
     "Zoom and waypoint mods bring their touch buttons, shown only with the mod.",
     "The Mods page names a mod that makes a build take 30 to 60 minutes.",
@@ -503,10 +503,6 @@ const NEW_MODS_1_1_2: &[(&str, &str)] = &[
         "a Mods button on the title screen, with each mod's settings",
     ),
     (
-        "physics",
-        "broken blocks shatter, items roll and structures collapse",
-    ),
-    (
         "sound_physics",
         "muffled sounds behind walls, echoes and cave reverb",
     ),
@@ -521,10 +517,6 @@ const NEW_MODS_1_1_2: &[(&str, &str)] = &[
     (
         "accurate_block_placement",
         "hold Use with a block: every new spot you look at gets one",
-    ),
-    (
-        "actions_stuff_pe",
-        "hands that climb, swim, glide, flinch and ride, as in Actions & Stuff",
     ),
     (
         "block_counter",
@@ -545,10 +537,6 @@ const NEW_MODS_1_1_2: &[(&str, &str)] = &[
     (
         "low_health_alert",
         "red edges and a heartbeat when your health runs low",
-    ),
-    (
-        "punchy_pe",
-        "sword combos, mining clips and lively items, as in Punchy!",
     ),
 ];
 
