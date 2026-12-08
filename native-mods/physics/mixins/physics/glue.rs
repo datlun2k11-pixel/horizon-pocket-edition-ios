@@ -19,13 +19,12 @@
 //   block rolls a little, bounces once, and comes to rest — the Physics Mod's
 //   item gravity, applied through the game's own item-landing hook.
 //
-// - **Structure collapse** (sụp đổ cấu trúc): when a player breaks a block, the
-//   blocks above it that have no support fall as debris, one at a time, cascading
-//   down — the Physics Mod's cave-ins and structure collapse.
+// - **Structure collapse** (sụp đổ cấu trúc): when a player breaks a block, what
+//   it held up and that no longer reaches the ground (a bridge without its pillar,
+//   a cut tree) bursts into pieces and is taken out of the world as if broken.
 //
-// The pieces and rolled items are drawn only: nothing in the world is changed
-// by the fracturing, water or item systems. The collapse system spawns debris
-// pieces for unsupported blocks (drawn, not placed).
+// The pieces are drawn only: nothing in the world is changed by the fracturing
+// or water systems. The collapse takes the fallen blocks out of the world.
 use super::Game;
 use glam::{DVec3, Mat4, Quat, Vec3};
 use horizon_client::blocks::{Fluid, RenderShape};
@@ -33,16 +32,27 @@ use horizon_client::mesher::Vertex;
 use horizon_client::mod_api::NativeMod;
 use horizon_world::registry::BlockStateId;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 use std::time::Instant;
 
 pub(super) const ID: &str = "physics";
 const NAME: &str = "Physics";
-const VERSION: &str = "1.0.0";
+const VERSION: &str = "1.1.1";
 
 // ---- tuning -----------------------------------------------------------------------
 
-/// The most pieces at once: the oldest go first past it.
-const MAX_PIECES: usize = 512;
+/// The piece ceilings by the cap setting and by the frame-time tune: high,
+/// medium, low (the tune only ever lowers the cap).
+const CAPS: [usize; 3] = [512, 256, 128];
+/// The water tints "Water color" offers, after the biome's own: acid,
+/// orange pollution, blood red, sea blue, reflective.
+const WATER_COLORS: [u32; 5] = [0x9FE2_18, 0xFF7F_11, 0x8B1A_1A, 0x1E90_FF, 0xC9D6_E3];
+/// The tune's level (0..2), read per piece: set from the frame time.
+static AUTO_LEVEL: AtomicU8 = AtomicU8::new(0);
+/// The kept frame time, in hundredths of a millisecond (EMA), in a world.
+static FRAME_MS: AtomicU32 = AtomicU32::new(1670);
+/// A water colour chosen or reset, to apply on the next frame in a world.
+static COLORS_PENDING: AtomicBool = AtomicBool::new(false);
 /// How far away pieces are still drawn, in blocks.
 const DRAW_RANGE: f32 = 64.0;
 /// Blocks per second squared (an item's 0.04 a tick squared, a little more).
@@ -75,6 +85,12 @@ pub(super) struct Settings {
     pub amount: u8,
     /// 0 short, 1 normal, 2 long lifetime.
     pub life: u8,
+    /// 0 the biome's own water colour, then acid, orange, blood, sea, reflective.
+    pub water_color: u8,
+    /// 0 high, 1 medium, 2 low ceiling on live pieces (the FPS knob).
+    pub cap: u8,
+    /// Whether the frame time lowers the ceiling on its own.
+    pub auto: bool,
 }
 
 impl Default for Settings {
@@ -87,6 +103,9 @@ impl Default for Settings {
             collapse: true,
             amount: 1,
             life: 1,
+            water_color: 0,
+            cap: 0,
+            auto: true,
         }
     }
 }
@@ -100,6 +119,17 @@ impl Settings {
     }
 }
 
+/// The ceiling on live pieces: the cap setting, lowered to the frame-time
+/// tune while auto-tune is on (it never raises the cap).
+fn live_cap(s: Settings) -> usize {
+    let cap = CAPS[usize::from(s.cap.min(2))];
+    if s.auto {
+        cap.min(CAPS[usize::from(AUTO_LEVEL.load(Ordering::Relaxed).min(2))])
+    } else {
+        cap
+    }
+}
+
 /// The settings as last read or kept: read once, not every frame.
 static SETTINGS: Mutex<Option<Settings>> = Mutex::new(None);
 
@@ -107,6 +137,13 @@ fn read_level(game: &Game<'_>, key: &str, default: u8) -> u8 {
     game.native_setting(ID, key)
         .and_then(|v| v.trim().parse::<u8>().ok())
         .filter(|v| *v <= 2)
+        .unwrap_or(default)
+}
+
+fn read_upto(game: &Game<'_>, key: &str, default: u8, max: u8) -> u8 {
+    game.native_setting(ID, key)
+        .and_then(|v| v.trim().parse::<u8>().ok())
+        .filter(|v| *v <= max)
         .unwrap_or(default)
 }
 
@@ -129,6 +166,9 @@ pub(super) fn settings(game: &Game<'_>) -> Settings {
         collapse: read_on(game, "collapse", d.collapse),
         amount: read_level(game, "amount", d.amount),
         life: read_level(game, "life", d.life),
+        water_color: read_upto(game, "water_color", d.water_color, 5),
+        cap: read_level(game, "cap", d.cap),
+        auto: read_on(game, "auto", d.auto),
     };
     *kept = Some(s);
     s
@@ -143,9 +183,36 @@ fn store(game: &Game<'_>, s: Settings) {
     game.native_set_setting(ID, "collapse", if s.collapse { "true" } else { "false" });
     game.native_set_setting(ID, "amount", &s.amount.to_string());
     game.native_set_setting(ID, "life", &s.life.to_string());
+    game.native_set_setting(ID, "water_color", &s.water_color.to_string());
+    game.native_set_setting(ID, "cap", &s.cap.to_string());
+    game.native_set_setting(ID, "auto", if s.auto { "true" } else { "false" });
     if !s.enabled {
         clear_state();
     }
+}
+
+/// The parts of the mod's work that Horizon Physics may do too.
+#[derive(Clone, Copy)]
+enum Part {
+    Pieces,
+    Collapse,
+    Items,
+}
+
+/// Horizon PE (1.1.0): whether the mod does its work: on in Options > Mods (1.0.0 read only its
+/// own switch), and Horizon Physics not doing that part in the build (with both, a block broke
+/// into pieces twice and a collapse came down twice). 1.1.1: it steps aside only for the part
+/// Horizon Physics does this frame (1.1.0 stood aside whenever Horizon Physics was on at all,
+/// so with its Blocks or Collapse switched off, nobody broke blocks into pieces or brought
+/// anything down).
+fn active(game: &Game<'_>, part: Part) -> bool {
+    use horizon_client::mod_presence as hp;
+    game.native_on(ID)
+        && !match part {
+            Part::Pieces => hp::horizon_physics_blocks(),
+            Part::Collapse => hp::horizon_physics_collapse(),
+            Part::Items => hp::horizon_physics_items(),
+        }
 }
 
 fn vietnamese() -> bool {
@@ -172,6 +239,37 @@ pub(super) fn list(mods: &mut Vec<NativeMod>) {
 }
 
 /// The mod's page: the main switch, then each system, then amount and life.
+/// A water colour chosen in the mod's page: applied to every biome when the
+/// colour applies (`refresh_biome_colors` rebuilds the terrain with it). The
+/// mesher tints water per biome at mesh time, so one rebuild restyles it.
+pub(super) fn biome_colors(game: &Game<'_>, colors: &mut horizon_client::biome::BiomeColors) {
+    let s = settings(game);
+    if s.water_color > 0 {
+        colors.water = WATER_COLORS[usize::from(s.water_color - 1).min(4)];
+    }
+}
+
+/// A world loaded: the stored colour applies again there.
+pub(super) fn level_load(_game: &mut Game<'_>, _dimension: &str) {
+    COLORS_PENDING.store(true, Ordering::Relaxed);
+}
+
+/// Each frame: keep the frame time while in a world (the auto-tune reads it)
+/// and apply a water colour that is waiting for a world to apply in.
+pub(super) fn frame(game: &mut Game<'_>, elapsed: std::time::Duration) {
+    if game.native_window() {
+        let sample = (elapsed.as_secs_f32() * 100_000.0).clamp(1.0, 250_000.0) as u32;
+        let prev = i64::from(FRAME_MS.load(Ordering::Relaxed));
+        let next = (prev + (i64::from(sample) - prev) / 8).clamp(1, 250_000);
+        FRAME_MS.store(next as u32, Ordering::Relaxed);
+        let ms = (next / 100) as u32;
+        AUTO_LEVEL.store(if ms > 25 { 2 } else if ms > 17 { 1 } else { 0 }, Ordering::Relaxed);
+    }
+    if COLORS_PENDING.swap(false, Ordering::Relaxed) && game.native_window() {
+        game.refresh_biome_colors();
+    }
+}
+
 pub(super) fn page(game: &Game<'_>, mod_id: &str, labels: &mut Vec<String>) {
     if mod_id != ID {
         return;
@@ -182,10 +280,12 @@ pub(super) fn page(game: &Game<'_>, mod_id: &str, labels: &mut Vec<String>) {
     let names = if vi {
         [
             "Physics", "Đập khối", "Nước", "Vật phẩm", "Sụp đổ", "Số mảnh", "Thời gian",
+            "Màu nước", "Giới hạn mảnh", "Tự động tối ưu", "Đặt lại tất cả",
         ]
     } else {
         [
             "Physics", "Fracture", "Water", "Items", "Collapse", "Pieces", "Lifetime",
+            "Water color", "Piece cap", "Auto-tune", "Reset all",
         ]
     };
     labels.push(format!("{}: {}", names[0], if s.enabled { on } else { off }));
@@ -203,10 +303,32 @@ pub(super) fn page(game: &Game<'_>, mod_id: &str, labels: &mut Vec<String>) {
         names[6],
         ["Ngắn", "Vừa", "Lâu"][usize::from(s.life.min(2))]
     ));
+    let color_names: [&str; 6] = if vi {
+        ["Mặc định", "Axit", "Cam", "Đỏ máu", "Biển", "Phản chiếu"]
+    } else {
+        ["Default", "Acid", "Orange", "Blood", "Sea", "Reflective"]
+    };
+    labels.push(format!(
+        "{}: {}",
+        names[7],
+        color_names[usize::from(s.water_color.min(5))]
+    ));
+    let cap_names: [&str; 3] = if vi {
+        ["Cao", "Vừa", "Thấp"]
+    } else {
+        ["High", "Medium", "Low"]
+    };
+    labels.push(format!(
+        "{}: {}",
+        names[8],
+        cap_names[usize::from(s.cap.min(2))]
+    ));
+    labels.push(format!("{}: {}", names[9], if s.auto { on } else { off }));
+    labels.push(names[10].into());
 }
 
 /// A click on the page: flips a switch, or steps a level round.
-pub(super) fn page_click(game: &Game<'_>, mod_id: &str, button: usize) {
+pub(super) fn page_click(game: &mut Game<'_>, mod_id: &str, button: usize) {
     if mod_id != ID {
         return;
     }
@@ -220,9 +342,23 @@ pub(super) fn page_click(game: &Game<'_>, mod_id: &str, button: usize) {
         4 => s.collapse = !s.collapse,
         5 => s.amount = next(s.amount),
         6 => s.life = next(s.life),
+        7 => s.water_color = (s.water_color + 1) % 6,
+        8 => s.cap = next(s.cap),
+        9 => s.auto = !s.auto,
+        10 => {
+            // Reset every setting; the colour applies on the next frame.
+            s = Settings::default();
+            store(game, s);
+            COLORS_PENDING.store(true, Ordering::Relaxed);
+            return;
+        }
         _ => return,
     }
     store(game, s);
+    if button == 7 {
+        // The colour applies on the next frame, in the world.
+        COLORS_PENDING.store(true, Ordering::Relaxed);
+    }
 }
 
 // ---- the pieces --------------------------------------------------------------------
@@ -281,7 +417,7 @@ fn range(seed: &mut u64, lo: f32, hi: f32) -> f32 {
 /// `destroy_particles`: the block at `pos` broke, so its pieces start flying.
 pub(super) fn spawn(game: &Game<'_>, pos: [i32; 3], state: BlockStateId) {
     let s = settings(game);
-    if !s.enabled || !s.fracture {
+    if !s.enabled || !s.fracture || !active(game, Part::Pieces) {
         return;
     }
     let facts = game.res.facts();
@@ -351,7 +487,7 @@ pub(super) fn spawn(game: &Game<'_>, pos: [i32; 3], state: BlockStateId) {
         });
     }
     all.seed = seed;
-    let over = all.pieces.len().saturating_sub(MAX_PIECES);
+    let over = all.pieces.len().saturating_sub(live_cap(s));
     if over > 0 {
         all.pieces.drain(..over);
     }
@@ -500,7 +636,7 @@ pub(super) fn draw(game: &Game<'_>, camera: DVec3, out: &mut Vec<Vertex>) {
         return;
     }
     let s = settings(game);
-    if !s.enabled {
+    if !s.enabled || !game.native_on(ID) {
         clear_state();
         return;
     }
@@ -548,72 +684,128 @@ pub(super) fn draw(game: &Game<'_>, camera: DVec3, out: &mut Vec<Vertex>) {
 
 // ---- structure collapse --------------------------------------------------------------
 
-/// Blocks that fall when their support is removed: gravity blocks and a few
-/// others the Physics Mod treats as collapsible.
-fn collapsible(game: &Game<'_>, state: BlockStateId) -> bool {
+/// The most blocks a collapse looks through: a bigger structure is taken as held up.
+const COLLAPSE_LIMIT: usize = 128;
+
+/// What a block is to a collapse: 0 holds nothing up (air, fluids, plants, torches), 1 the
+/// ground (natural stone, dirt, sand and the like: what a structure stands on), 2 leaves, 3 part
+/// of a structure (planks, logs, bricks, glass, anything built or grown on the ground).
+fn collapse_kind(game: &Game<'_>, p: [i32; 3]) -> u8 {
+    const GROUND: &[&str] = &[
+        "minecraft:stone", "minecraft:deepslate", "minecraft:granite", "minecraft:diorite",
+        "minecraft:andesite", "minecraft:tuff", "minecraft:calcite", "minecraft:dirt",
+        "minecraft:coarse_dirt", "minecraft:rooted_dirt", "minecraft:grass_block", "minecraft:podzol",
+        "minecraft:mycelium", "minecraft:farmland", "minecraft:dirt_path", "minecraft:mud",
+        "minecraft:clay", "minecraft:sand", "minecraft:red_sand", "minecraft:gravel",
+        "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:terracotta",
+        "minecraft:snow_block", "minecraft:ice", "minecraft:packed_ice", "minecraft:blue_ice",
+        "minecraft:netherrack", "minecraft:soul_sand", "minecraft:soul_soil", "minecraft:basalt",
+        "minecraft:blackstone", "minecraft:end_stone", "minecraft:obsidian", "minecraft:moss_block",
+        "minecraft:pale_moss_block", "minecraft:magma_block", "minecraft:dripstone_block",
+        "minecraft:smooth_basalt", "minecraft:crimson_nylium", "minecraft:warped_nylium",
+        "minecraft:bedrock", "minecraft:powder_snow", "minecraft:suspicious_sand",
+        "minecraft:suspicious_gravel",
+    ];
+    let state = game.world.block(p[0], p[1], p[2]);
+    if game.world.is_air(state) {
+        return 0;
+    }
     let f = game.res.facts().get(state);
     if f.fluid != Fluid::None || !f.full_collision {
-        return false;
+        return 0;
     }
-    // Gravity blocks (sand, gravel, concrete powder, anvil) and a few
-    // physics-friendly blocks (dirt, grass block, snow) collapse.
-    let name = game
-        .res
-        .facts()
-        .get(state)
-        .name
-        .to_ascii_lowercase();
-    matches!(
-        name.as_str(),
-        "minecraft:sand"
-            | "minecraft:red_sand"
-            | "minecraft:gravel"
-            | "minecraft:concrete_powder"
-            | "minecraft:anvil"
-            | "minecraft:dirt"
-            | "minecraft:grass_block"
-            | "minecraft:snow_block"
-            | "minecraft:snow"
-    )
+    let name: &str = &f.name;
+    if name.ends_with("_leaves") {
+        2
+    } else if GROUND.contains(&name)
+        || name.ends_with("_ore")
+        || name.ends_with("_terracotta")
+        || name.ends_with("_concrete_powder")
+    {
+        1
+    } else {
+        3
+    }
 }
 
-/// `native_player_destroyed_block`: a block was broken at `pos`. Look up the
-/// column above it: any collapsible block with no support (no solid block
-/// directly below) spawns debris pieces that fall — a visual collapse. The
-/// world itself is not changed: gravity blocks (sand, gravel) already fall in
-/// vanilla, and the other collapsible blocks are shown as falling debris.
+thread_local! {
+    /// A collapse in progress: the blocks it takes out are not looked at again.
+    static COLLAPSING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// `native_player_destroyed_block`: a player broke the block at `pos`. Horizon PE (1.1.0): what it
+/// held up and that no longer reaches the ground (a bridge whose pillar was taken, a tree whose
+/// trunk was cut, a roof without its walls) comes down: each block of it bursts into falling
+/// pieces and is taken out of the world as if broken (its drops fall, in survival). 1.0.0 only
+/// drew pieces over sand and dirt and left every block where it was, so nothing seemed to fall.
+/// In the player's own world (and a LAN or shared world they host), not on someone's server.
 pub(super) fn collapse(game: &mut Game<'_>, pos: [i32; 3]) {
     let s = settings(game);
-    if !s.enabled || !s.collapse {
+    if !s.enabled || !s.collapse || !active(game, Part::Collapse) || game.remote.is_some() || COLLAPSING.get() {
         return;
     }
-    // Scan up from just above the broken block.
-    let mut y = pos[1] + 1;
-    let max_y = game.world.layout().max_y();
-    // The highest block we already spawned debris for: above it the cascade
-    // continues (a block whose support just fell is now unsupported too).
-    let mut broke = false;
-    while y <= max_y {
-        let state = game.world.block(pos[0], y, pos[2]);
-        if state == game.res.facts().air {
-            y += 1;
+    if !game.world.is_air(game.world.block(pos[0], pos[1], pos[2])) {
+        return;
+    }
+    const SIDES: [[i32; 3]; 6] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    let step = |p: [i32; 3], d: [i32; 3]| [p[0] + d[0], p[1] + d[1], p[2] + d[2]];
+    // Each part the broken block touched, with all it is joined to: held up when that reaches
+    // the ground (or is too big to tell), else falling.
+    let mut seen: std::collections::HashSet<[i32; 3]> = std::collections::HashSet::new();
+    let mut falling: Vec<[i32; 3]> = Vec::new();
+    for d in SIDES {
+        let start = step(pos, d);
+        if seen.contains(&start) || collapse_kind(game, start) != 3 {
             continue;
         }
-        if collapsible(game, state) {
-            // Check support: a solid block directly below. If the block below
-            // is air or a non-solid, this block has lost its support.
-            let below = game.world.block(pos[0], y - 1, pos[2]);
-            let below_solid = game.res.facts().get(below).full_collision;
-            if !below_solid || broke {
-                // Spawn debris for this block and let it fall. Mark that we
-                // broke a block here: the next block above, if also
-                // collapsible, sees no support and falls too.
-                spawn(game, [pos[0], y, pos[2]], state);
-                broke = true;
+        seen.insert(start);
+        let mut group = vec![start];
+        let mut queue = std::collections::VecDeque::from([start]);
+        let mut held = false;
+        'search: while let Some(p) = queue.pop_front() {
+            for d in SIDES {
+                let n = step(p, d);
+                if n == pos || seen.contains(&n) {
+                    continue;
+                }
+                match collapse_kind(game, n) {
+                    1 => {
+                        held = true;
+                        break 'search;
+                    }
+                    3 => {
+                        seen.insert(n);
+                        group.push(n);
+                        queue.push_back(n);
+                        if group.len() > COLLAPSE_LIMIT {
+                            held = true;
+                            break 'search;
+                        }
+                    }
+                    _ => {}
+                }
             }
         }
-        y += 1;
+        if !held {
+            falling.extend(group);
+        }
     }
+    if falling.is_empty() {
+        return;
+    }
+    // The lowest first, so a falling column comes down from its foot.
+    falling.sort_by_key(|p| p[1]);
+    let drops = !game.creative;
+    COLLAPSING.set(true);
+    for p in falling {
+        let state = game.world.block(p[0], p[1], p[2]);
+        spawn(game, p, state);
+        let at = horizon_core::position::BlockPos::new(p[0], p[1], p[2]);
+        game.with_level(|b, level, ticks| {
+            let _ = b.destroy_block(level, ticks, at, drops);
+        });
+    }
+    COLLAPSING.set(false);
 }
 
 // ---- item physics -----------------------------------------------------------------------
@@ -624,7 +816,7 @@ pub(super) fn collapse(game: &mut Game<'_>, pos: [i32; 3]) {
 /// game's own item physics carry it.
 pub(super) fn item(game: &mut Game<'_>, entity: u32, _block_pos: [i32; 3], item_pos: [f64; 3]) {
     let s = settings(game);
-    if !s.enabled || !s.items {
+    if !s.enabled || !s.items || !active(game, Part::Items) {
         return;
     }
     // Find the item entity in `dropped` by its id.

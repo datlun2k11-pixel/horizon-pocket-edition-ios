@@ -229,6 +229,11 @@ fn pause_icon_focus_ids(friends: bool) -> Vec<u8> {
         .collect()
 }
 const SPLIT_SETTINGS: &str = "horizon.pages.split_settings";
+/// Horizon PE: the pause menu's Mods row: the same Options > Mods list the title screen keeps,
+/// a tap from inside a world, so the mod list is everywhere the player is (the ModMenu ask).
+const MODS_ROW: &str = "horizon.pages.mods";
+/// The Mods row's button id in the pause menu (30 is Splitscreen's, 31 the launcher's).
+const MODS_ROW_ID: u8 = 32;
 /// Starling on Android: the row back to the launcher (`ha_launcher`), the world saved first.
 const LAUNCHER: &str = "starling.launcher.button";
 /// The pause menu's first id for the pages crates registered there: id `ADDED_PAGES + i` opens
@@ -518,6 +523,8 @@ impl Game<'_> {
             // PauseScreen: `new SocialInteractionsScreen(this)`.
             15 => self.open_social(true),
             30 => self.open_split_settings(),
+            // Horizon PE: the Mods row: the same list Options > Mods shows, from the pause menu.
+            32 => self.open_options_at(false, horizon_client::options_ui::Page::Mods),
             // The world saves and the game ends as Quit does; the app starts again in the
             // launcher (android::finish_and_exit).
             31 => {
@@ -558,6 +565,7 @@ impl Game<'_> {
         split
             .then_some((SPLIT_SETTINGS, 30))
             .into_iter()
+            .chain(std::iter::once((MODS_ROW, MODS_ROW_ID)))
             .chain(added)
             .chain(
                 (cfg!(target_os = "android") && !self.options.split_guest)

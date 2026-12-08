@@ -119,11 +119,12 @@ impl Game<'_> {
                 .into_iter()
                 .chain(self.offhand.as_ref())
                 .any(|s| {
-                    !horizon_client::android_controls::item_uses_on_tap(&s.item)
-                        && self
-                            .items()
-                            .get(&s.item)
-                            .is_some_and(super::remote::item_has_use)
+                    self.native_input.claimant(&s.item).is_some()
+                        || (!horizon_client::android_controls::item_uses_on_tap(&s.item)
+                            && self
+                                .items()
+                                .get(&s.item)
+                                .is_some_and(super::remote::item_has_use))
                 })
     }
     /// iOS: a key from the window's keyboard for a field that has no key path of its own, which
@@ -570,12 +571,23 @@ impl Game<'_> {
         let (voice_on, mic_live) = (self.voice.enabled(), self.voice.mic_on());
         // The mods' buttons (game/pocket/mod_keys.rs): in the editor while a mod they are for is
         // in the app, and there while one is on.
-        use super::mod_keys::{ADD_WAYPOINT, ZOOM};
+        use super::mod_keys::{ADD_WAYPOINT, PUSH_TO_TALK, VOICE_MENU, VOICE_MUTE, ZOOM};
         let zoom_mod = (self.mod_button_built(&ZOOM), self.mod_button_ready(&ZOOM));
+        let voice_menu_mod = (
+            self.mod_button_built(&VOICE_MENU),
+            self.mod_button_ready(&VOICE_MENU),
+        );
         let waypoint_mod = (
             self.mod_button_built(&ADD_WAYPOINT),
             self.mod_button_ready(&ADD_WAYPOINT),
         );
+        let mod_voice_on = (self.lan_port().is_some()
+            || (self.remote.is_some() && self.integrated.is_none()))
+            && self.mod_button_ready(&VOICE_MUTE);
+        if !mod_voice_on {
+            self.mod_keys.mod_voice_muted = false;
+        }
+        let mod_voice_muted = self.mod_keys.mod_voice_muted;
         let (hotbar_surface, hotbar_area, hotbar_gui, hotbar_per_mm) = self.big_hotbar_room(shown);
         if in_menu {
             self.mobile.hotbar.cancel();
@@ -585,10 +597,13 @@ impl Game<'_> {
         (tc.waypoints_in_app, tc.waypoints_available) = waypoint_mod;
         tc.auxiliary_only = self.settings.keypad.enabled;
         tc.shield_available = shield_available;
-        // This edition has voice chat: its microphone is one of the controls (and the editor's).
+        // This edition has voice chat (and native voice mods): its microphone is one of the
+        // controls (and the editor's).
         tc.voice_in_app = true;
-        tc.voice_available = voice_on;
-        tc.voice_muted = !mic_live;
+        tc.voice_available = voice_on || mod_voice_on;
+        // The voice menu and push-to-talk: the voice mod's own keys, in a world with others.
+        tc.voice_menu_available = voice_menu_mod.1 && mod_voice_on;
+        tc.voice_muted = if voice_on { !mic_live } else { mod_voice_muted };
         tc.context_use = tc.settings.contextual_interact && context_use;
         tc.goy_rendered_by_ui = true;
         tc.break_progress = breaking;
@@ -649,6 +664,8 @@ impl Game<'_> {
         let debug = std::mem::take(&mut tc.debug_requested);
         let settings = std::mem::take(&mut tc.settings_requested);
         let voice = std::mem::take(&mut tc.voice_requested);
+        let voice_menu = std::mem::take(&mut tc.voice_menu_requested);
+        let ptt = tc.ptt_held();
         let waypoints = std::mem::take(&mut tc.waypoints_requested);
         let add_waypoint = std::mem::take(&mut tc.add_waypoint_requested);
         let bridge_tapped = std::mem::take(&mut tc.bridge_requested);
@@ -686,8 +703,22 @@ impl Game<'_> {
             self.debug_key(KeyCode::F3, KeyAction::Release);
         }
         if voice {
-            self.voice_toggle_mic();
+            if self.voice.enabled() {
+                self.voice_toggle_mic();
+            } else if mod_voice_on && !in_menu {
+                self.mod_keys.mod_voice_muted = !self.mod_keys.mod_voice_muted;
+                self.mod_key_tap(&VOICE_MUTE);
+            }
         }
+        if voice_menu && mod_voice_on && !in_menu {
+            self.mod_key_tap(&VOICE_MENU);
+        }
+        // Push-to-talk: the voice mod's key down while the button is held, as the keyboard's.
+        self.mod_key_hold(
+            "touch",
+            &PUSH_TO_TALK,
+            ptt && mod_voice_on && !in_menu && !editing && self.focused,
+        );
         self.mod_key_hold("touch", &ZOOM, zoom);
         if waypoints && !in_menu {
             self.mod_key_tap(&super::mod_keys::WAYPOINTS);
@@ -750,6 +781,12 @@ impl Game<'_> {
             return;
         }
         let tc = &self.mobile.controls;
+        // Horizon PE: the Rec button's recording view: the top bar ("...", Rec, Mouse, Back)
+        // and the hub's "H" draw nothing, over a world or over a menu's own buttons; the
+        // touch buttons themselves answer to `TouchControls::visible`, which is false for
+        // every one of them off a menu. A menu keeps its buttons: they are needed to leave.
+        let recording = self.mobile.ui.recording_hidden;
+        let menu_now = self.pad_in_menu();
         // Starling: while editing, only Horizon Android's editor draws. `TouchControls::draw`
         // would add Horizon's own editor (Done, Grid, Add buttons...) under its canvas, seen
         // through it but never reached by a touch.
@@ -764,13 +801,15 @@ impl Game<'_> {
             ) {
                 tc.draw(b, &self.gui.atlas);
             }
-            ui::draw_goy_hud(
-                tc,
-                b,
-                &self.gui.atlas,
-                self.pad_in_menu(),
-                self.mobile.ui.virtual_mouse,
-            );
+            if !recording || menu_now {
+                ui::draw_goy_hud(
+                    tc,
+                    b,
+                    &self.gui.atlas,
+                    self.pad_in_menu(),
+                    self.mobile.ui.virtual_mouse,
+                );
+            }
             let insets = self.button_safe_insets(b);
             let area = hud_room::HudArea::begin(b, insets);
             note_hub_layout(
@@ -780,10 +819,14 @@ impl Game<'_> {
                 b.width,
                 self.mobile.ui.utility_offset_y,
             );
-            self.mobile.ui.draw(b, &self.gui.atlas, self.pad_in_menu());
-            self.mobile
-                .ui
-                .draw_floating_menu(b, &self.gui.atlas, &tc.settings);
+            if !recording || menu_now {
+                self.mobile.ui.draw(b, &self.gui.atlas, self.pad_in_menu());
+            }
+            if !recording {
+                self.mobile
+                    .ui
+                    .draw_floating_menu(b, &self.gui.atlas, &tc.settings);
+            }
             area.finish(b);
         }
         ui::draw_hud_editor(tc, b, &self.gui.atlas, &tc.settings.preset_id, None);
@@ -816,6 +859,24 @@ impl Game<'_> {
             t.location.x as f32 / w.max(1) as f32,
             t.location.y as f32 / h.max(1) as f32,
         ];
+        // Horizon PE: the recording view (the Rec button): the corner the touch buttons were
+        // in brings them back, a tap there is the only one they take. Everything else is
+        // theirs to the world again: the camera turns under a finger as with F1's HUD hidden,
+        // and no button is under one. A menu keeps its own buttons (`touch_menu_owns` above
+        // and `pad_in_menu` in what follows): they are needed to leave it.
+        let recording = self.mobile.ui.recording_hidden;
+        if recording
+            && t.phase == TouchPhase::Started
+            && !self.pad_in_menu()
+            && p[0] < 120.0
+            && p[1] < 70.0
+        {
+            self.mobile.ui.recording_hidden = false;
+            self.mobile.controls.recording_hidden = false;
+            self.audio.play_button_click();
+            self.android_touch_haptic(10);
+            return;
+        }
         if self.mobile.controls.editor.is_some() {
             horizon_client::android_control_ui::touch_hud_editor(
                 &mut self.mobile.controls,
@@ -831,21 +892,43 @@ impl Game<'_> {
             return;
         }
         if t.phase == TouchPhase::Started
+            && (!recording || self.pad_in_menu())
             && let Some(out) = self.mobile.ui.keyboard_touch(&mut b, &self.gui.atlas, p)
         {
             self.android_preset_typing(&out);
             return;
         }
-        match self.android_aux_touch(t, events, id) {
-            Ok(true) => {
-                self.mobile_click_feedback();
-                return;
+        // Hidden for a recording, the hub and the top bar take no touches off a menu; over a
+        // menu they still do, so Mouse and Back stay reachable.
+        if !recording || self.pad_in_menu() {
+            match self.android_aux_touch(t, events, id) {
+                Ok(true) => {
+                    // Horizon PE: which touch this ate (the reports say "clicks but nothing
+                    // opens": a tap this consumes never reaches the menu behind it).
+                    log::info!(
+                        "Horizon: touch {:?} at ({:.0},{:.0}) eaten by aux controls",
+                        t.phase,
+                        t.location.x,
+                        t.location.y
+                    );
+                    self.mobile_click_feedback();
+                    return;
+                }
+                Err(e) => {
+                    log::warn!("Touch: {e}");
+                    return;
+                }
+                _ => {}
             }
-            Err(e) => {
-                log::warn!("Touch: {e}");
-                return;
-            }
-            _ => {}
+        }
+        if t.phase == TouchPhase::Started
+            && !recording
+            && self.orbital_hud_touch([b.width, b.height], p)
+        {
+            self.mobile.controls.ignore(t.id);
+            self.audio.play_button_click();
+            self.android_touch_haptic(10);
+            return;
         }
         let in_menu = self.pad_in_menu();
         self.mobile.controls.in_menu =
@@ -1362,10 +1445,24 @@ impl Game<'_> {
             return;
         }
         if name == "mouse.scroll.up" || name == "mouse.scroll.down" {
+            // Horizon PE: one wheel notch, through what the mouse wheel goes through
+            // (game.rs's scroll and `hotbar_step`): a mod made for the old hooks
+            // (`native_wheel`), then a mod's `MouseScrolling` (LiteMiner turns its shape
+            // there), may take it before the hotbar does. Up is the wheel's +1, the slot
+            // before; down its -1, the slot after (both used to go to the slot before).
             if down {
-                let delta = if name == "mouse.scroll.up" { 8.0 } else { 1.0 };
+                let wheel: i32 = if name == "mouse.scroll.up" { 1 } else { -1 };
+                if self.screen_mouse_scrolled([0.0, f64::from(wheel)]) {
+                    return;
+                }
+                if self.hotbar_takes_wheel()
+                    && (self.native_wheel_event(wheel as f32)
+                        || self.hotbar_scroll_canceled([0.0, f64::from(wheel)], [0, wheel]))
+                {
+                    return;
+                }
                 let next = horizon_client::mouse::ScrollWheelHandler::next_selection(
-                    delta,
+                    f64::from(wheel),
                     self.selected as i32,
                     9,
                 );
@@ -1424,9 +1521,19 @@ impl Game<'_> {
         if self.debug_key(key, action) {
             return;
         }
+        if !down {
+            self.touch_key_for_mods(key, false);
+            if self.screen_key_released(key) {
+                return;
+            }
+        } else if self.screen_key_pressed(key, false) {
+            return;
+        }
         self.native_panel_key_event(key, down, false);
         // Horizon PE: and the mods made with the mod API (pocket/touch_mod_keys.rs).
-        self.touch_key_for_mods(key, down);
+        if down {
+            self.touch_key_for_mods(key, true);
+        }
         if self.screen == Screen::Options {
             if down {
                 let _ = self.options_key(key, None);
@@ -2307,6 +2414,21 @@ impl Game<'_> {
                         self.android_sync_pointer();
                     }
                     Action::More => self.mobile.ui.expanded = !self.mobile.ui.expanded,
+                    // Horizon PE: the Rec button. In-world with the buttons up it hides
+                    // them; they are gone then, so the arm is reached again over a menu
+                    // (where the buttons still show to be usable) or on a fresh press:
+                    // everything comes back.
+                    Action::RecordingHide => {
+                        let hide = !self.mobile.ui.recording_hidden;
+                        self.mobile.ui.recording_hidden = hide;
+                        self.mobile.controls.recording_hidden = hide;
+                        if hide {
+                            self.mobile.ui.expanded = false;
+                            self.mobile.ui.floating_menu = false;
+                        }
+                        self.audio.play_button_click();
+                        self.android_touch_haptic(10);
+                    }
                     Action::Keyboard => {
                         if mobile_platform::active() {
                             mobile_platform::hide();
@@ -2455,14 +2577,29 @@ impl Game<'_> {
             let [w, h] = self.touch_size();
             let slop = horizon_client::touch::slop(w as f32, h as f32);
             self.touch_menu_pointer(events, id, t, point, slop);
+            // This branch returns before `gesture()` sees the Ended: release the state a
+            // Started may have left there, or it outlives the finger (see release_gesture).
+            if matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled) {
+                self.mobile.ui.release_gesture(t.id);
+            }
             self.android_menu_touch_release(t.phase);
             return;
         }
         if self.mobile.ui.virtual_mouse {
+            if matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled) {
+                self.mobile.ui.release_gesture(t.id);
+            }
             self.android_virtual_touch(t, events, id);
             return;
         }
         let Some(b) = self.gui_batch() else {
+            // Horizon PE: a silent return here drops the tap with no click and no action.
+            log::warn!(
+                "Horizon: menu touch {:?} at ({:.0},{:.0}) dropped: no gui batch",
+                t.phase,
+                t.location.x,
+                t.location.y
+            );
             return;
         };
         let (x, y) = self.interface_point([t.location.x as f32, t.location.y as f32], b.scale);
@@ -2523,6 +2660,10 @@ impl Game<'_> {
                 );
             }
             self.keyboard_after_tap(t, [t.location.x as f32, t.location.y as f32]);
+            // As the branches above: this return skips `gesture()`'s Ended.
+            if matches!(t.phase, TouchPhase::Ended | TouchPhase::Cancelled) {
+                self.mobile.ui.release_gesture(t.id);
+            }
             self.android_menu_touch_release(t.phase);
             return;
         }
@@ -2538,6 +2679,15 @@ impl Game<'_> {
         };
         match gesture {
             Gesture::Tap => {
+                // Horizon PE: the tap became a click pair here; say so, with the phase that
+                // decided it (a tap turned into a scroll logs nothing today).
+                if t.phase == TouchPhase::Ended {
+                    log::info!(
+                        "Horizon: menu tap at ({:.0},{:.0}) -> click pair",
+                        t.location.x,
+                        t.location.y
+                    );
+                }
                 let field = mobile_platform::field_at(p);
                 for state in [ElementState::Pressed, ElementState::Released] {
                     self.handle_window_event(

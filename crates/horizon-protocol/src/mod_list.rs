@@ -35,24 +35,45 @@ pub struct Entry {
 
 /// The mods this game has on, set once when they load (`game/modding/mods/mod.rs`), like
 /// the registries they fill, and read when a connection is set up, whatever
-/// side of it this game is.
-static LOCAL: OnceLock<Vec<Entry>> = OnceLock::new();
+/// side of it this game is. `FULL` is that load's list, kept once; `LOCAL` is
+/// what a connection announces — the full list with the mods the player turned
+/// off in Options > Mods taken out of it (`set_disabled`), so turning a mod off
+/// is what lets a join pass a server that does not have it.
+static FULL: OnceLock<Vec<Entry>> = OnceLock::new();
+static LOCAL: std::sync::RwLock<Vec<Entry>> = std::sync::RwLock::new(Vec::new());
 
 /// Sets the mods this game has on; false when they were set already (a pack
 /// reload builds another root, the registries keep the first).
 pub fn set_local(mut entries: Vec<Entry>) -> bool {
     entries.sort_by(|a, b| a.id.cmp(&b.id));
-    LOCAL.set(entries).is_ok()
+    if FULL.set(entries.clone()).is_ok() {
+        *LOCAL.write().unwrap_or_else(|e| e.into_inner()) = entries;
+        true
+    } else {
+        false
+    }
 }
 
 /// Whether `set_local` has run: a pack reload keeps the first list.
 pub fn is_set() -> bool {
-    LOCAL.get().is_some()
+    FULL.get().is_some()
 }
 
 /// The mods this game has on, by id.
 pub fn local() -> Vec<Entry> {
-    LOCAL.get().cloned().unwrap_or_default()
+    LOCAL.read().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// The player's Options > Mods' switches over the announced list: drop the
+/// mods now off, keep every other one of the list `set_local` set (a list not
+/// set yet has nothing to restrict).
+pub fn set_disabled(disabled: &std::collections::BTreeSet<String>) {
+    let Some(full) = FULL.get() else { return };
+    *LOCAL.write().unwrap_or_else(|e| e.into_inner()) = full
+        .iter()
+        .filter(|e| !disabled.contains(e.id.as_str()))
+        .cloned()
+        .collect();
 }
 
 /// Both-side ids and versions as a payload. Never truncate an identity or list:

@@ -306,6 +306,10 @@ impl TouchControls {
         }
     }
     pub fn custom_at(&self, point: [f32; 2]) -> Option<usize> {
+        // Horizon PE: hidden for a recording, no custom button is under a finger.
+        if self.recording_hidden {
+            return None;
+        }
         (0..self.settings.custom_buttons.len()).rev().find(|&i| {
             self.custom_visible_for_state(i, self.in_menu)
                 && layout::contains(self.custom_placement(i).rect(self.aspect()), point)

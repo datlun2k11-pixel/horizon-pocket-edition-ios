@@ -79,6 +79,7 @@ pub mod hud;
 pub mod hud_kit;
 pub mod hud_layout;
 pub mod hud_overlays;
+pub mod hud_vector;
 pub mod inventory_effects;
 pub mod java_text;
 mod jei_sprites;

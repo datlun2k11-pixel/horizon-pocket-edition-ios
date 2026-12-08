@@ -225,14 +225,22 @@ impl OnlineMode {
             })
     }
     /// IntegratedServer.initServer (`setUsesAuthentication(true)`): a LAN or
-    /// friends world authenticates its guests when the host is signed in;
-    /// an offline name hosts in offline mode.
+    /// friends world authenticates its guests when the host is signed in —
+    /// and a guest without an account (whose login names the offline profile
+    /// of its name) comes in as that profile, so joining a LAN world needs no
+    /// Microsoft account (Horizon PE); every signed-in guest is still
+    /// authenticated, so a signed-in player can't be passed for.
     pub fn lan() -> Option<Arc<Self>> {
         crate::auth::current()?;
         Self::generate(false)
             .map_err(|e| log::warn!("LAN stays in offline mode: {e}"))
             .ok()
-            .map(Arc::new)
+            .map(|online| {
+                Arc::new(Self {
+                    offline_guests: true,
+                    ..online
+                })
+            })
     }
 }
 

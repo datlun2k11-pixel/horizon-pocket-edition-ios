@@ -43,6 +43,12 @@ struct Globals {
     // mirrored (its screen runs right to left), else 1; y the clip-space depth its clip plane's
     // entities come forward (`fs_entity_clipped`), 0 without one; z 1 with a clip plane.
     world_view: vec4<f32>,
+    // A mod's world warp (terrain.wgsl).
+    warp: array<vec4<f32>, 6>,
+    // A mod's first-person hand tint, w 1 while on in hand_globals only.
+    hand_tint: vec4<f32>,
+    // A mod's world warp data (256 floats).
+    warp_data: array<vec4<f32>, 64>,
 }
 @group(0) @binding(0) var<uniform> globals: Globals;
 @group(0) @binding(1) var atlas: texture_2d<f32>;
@@ -136,9 +142,22 @@ fn hdr_scene(block: f32, sky: f32) -> f32 {
 fn hdr_scene_alpha(scene: f32) -> f32 {
     return 1.0 - 0.24 * scene;
 }
-fn entity_vertex(position: vec3<f32>, uv: vec2<f32>,
+var<private> warp_section: vec3<f32>;
+// [world warp]
+struct Warped {
+    pos: vec3<f32>,
+    tint: vec3<f32>,
+}
+fn world_warp(pos: vec3<f32>, copy: u32) -> Warped { return Warped(pos, vec3<f32>(1.0)); }
+// [end world warp]
+fn entity_vertex(at: vec3<f32>, uv: vec2<f32>,
     overlay: u32, color: vec4<f32>, light: vec4<u32>, normal: vec4<f32>) -> Out {
     var out: Out;
+    var position = at;
+    if overlay < 2u || overlay > 4u {
+        warp_section = at;
+        position = world_warp(at, 0u).pos;
+    }
     out.clip = globals.view_proj * vec4(position, 1.0);
     out.proj = vec4(out.clip.xy * 0.5 + out.clip.w * 0.5, out.clip.zw);
     out.uv = uv;
@@ -376,7 +395,10 @@ fn entity_color(in: Out, front: bool) -> vec4<f32> {
     }
     let f = max(linear_fog(in.fog_distance.x, globals.fog.x, globals.fog.y),
                 linear_fog(in.fog_distance.y, globals.fog.z, globals.fog.w));
-    return vec4(mix(color.rgb, globals.fog_color.rgb, f * globals.fog_color.a), color.a);
+    // Not `tint`: entity_color already has one (the overlay's), and a second
+    // declaration in the same scope is a parse error (`redefinition of 'tint'`).
+    let hand_tint = mix(vec3(1.0), globals.hand_tint.rgb, globals.hand_tint.w);
+    return vec4(mix(color.rgb, globals.fog_color.rgb, f * globals.fog_color.a) * hand_tint, color.a);
 }
 
 // rendertype_outline.fsh: the vertex colour (the team colour; outline vertices carry no

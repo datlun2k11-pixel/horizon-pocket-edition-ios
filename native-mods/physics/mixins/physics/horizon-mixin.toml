@@ -1,6 +1,6 @@
 [mod]
 id = "physics"
-version = "1.0.0"
+version = "1.1.1"
 # Above block_debris (100): same-site HEAD hooks run by priority, highest first.
 # Physics adds falling debris, water displacement and item rolling on top of
 # block_debris's pieces, so it runs first and its pieces take part in the pile.
@@ -100,4 +100,41 @@ helper = "item.rs"
 bindings = [
   { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
   { name = "call", ty = "&crate::game::native_hooks::fire::ItemAfterVerticalCollisionCall<'_>", value = "&call" },
+]
+
+# The water colour setting, asked for every biome when it applies: the
+# mesher tints water with this at mesh time, and `refresh_biome_colors`
+# rebuilds the terrain to restyle the water.
+[[injection]]
+id = "biome-colors"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_biome_colors"
+helper = "biome_colors.rs"
+bindings = [
+  { name = "game", ty = "&crate::game::Game<'_>", value = "&*self" },
+  { name = "biome", ty = "&str", value = "biome" },
+  { name = "colors", ty = "&mut horizon_client::biome::BiomeColors", value = "colors" },
+]
+
+# A world loaded: the stored water colour applies again there.
+[[injection]]
+id = "level-load"
+kind = "HEAD"
+target = "horizon_client::game::native_hooks::Game<'_>::native_client_level_load"
+helper = "level_load.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "dimension", ty = "&str", value = "dimension" },
+]
+
+# Each frame: the frame-time auto-tune, and a water colour waiting for a
+# world to apply in.
+[[injection]]
+id = "frame"
+kind = "HEAD"
+target = "horizon_client::game::native_compat::Game<'_>::native_frame"
+helper = "frame.rs"
+bindings = [
+  { name = "game", ty = "&mut crate::game::Game<'_>", value = "&mut *self" },
+  { name = "elapsed", ty = "std::time::Duration", value = "elapsed" },
 ]

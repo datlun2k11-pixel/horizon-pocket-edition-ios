@@ -193,9 +193,9 @@ enum Role {
 }
 
 /// The factory top row from left to right, each control with its place (a fraction of the
-/// screen's width): the microphone, the five that were always there, and the two waypoint
-/// buttons.
-const TOP_ROW: [(Control, f32); 9] = [
+/// screen's width): the microphone, the five that were always there, the two waypoint
+/// buttons, and the voice menu and push-to-talk past the Bridge button.
+const TOP_ROW: [(Control, f32); 11] = [
     (Control::Voice, 0.38),
     (Control::Debug, 0.42),
     (Control::Chat, 0.46),
@@ -204,8 +204,11 @@ const TOP_ROW: [(Control, f32); 9] = [
     (Control::Perspective, 0.58),
     (Control::Waypoints, 0.62),
     (Control::AddWaypoint, 0.66),
-    // Horizon PE: the Bridge button, the row's last (`TouchControls::placement`).
+    // Horizon PE: the Bridge button (`TouchControls::placement` stands it next after the
+    // last shown), then the voice menu and push-to-talk.
     (Control::Bridge, 0.70),
+    (Control::VoiceMenu, 0.74),
+    (Control::PushToTalk, 0.78),
 ];
 
 pub struct TouchControls {
@@ -216,6 +219,8 @@ pub struct TouchControls {
     pub shield_available: bool,
     /// Voice chat is on (a shared world's): its microphone button shows, red while muted.
     pub voice_available: bool,
+    /// The voice mod in the app is on: its menu and push-to-talk buttons are there.
+    pub voice_menu_available: bool,
     pub voice_muted: bool,
     /// A zoom mod is in this app and turned on: the zoom button shows. And a waypoint mod, for
     /// the two waypoint buttons (game/pocket/mod_keys.rs).
@@ -258,6 +263,10 @@ pub struct TouchControls {
     pub perspective_requested: bool,
     /// The microphone button was tapped: on, or muted again.
     pub voice_requested: bool,
+    /// The voice menu button was tapped: the voice mod's own screen (earshot's menu key).
+    pub voice_menu_requested: bool,
+    /// The finger on the push-to-talk button: talking while it stays down.
+    ptt_finger: Option<u64>,
     /// A waypoint button was tapped: the list of waypoints, a new waypoint here.
     pub waypoints_requested: bool,
     pub add_waypoint_requested: bool,
@@ -293,6 +302,11 @@ pub struct TouchControls {
     last_marker: Option<([f32; 2], Instant)>,
     last_sneak_tap: Option<Instant>,
     sprint_latched: bool,
+    /// Horizon PE: the Rec button hid every touch button for a recording: `visible` is false
+    /// for all of them (drawn, hit and grabbed for nothing), while the camera still turns
+    /// under a finger. Kept in step with `TouchUi::recording_hidden` at the two taps that
+    /// change it; not saved, so a fresh start shows the buttons again.
+    pub recording_hidden: bool,
 }
 
 impl Default for TouchControls {
@@ -304,6 +318,7 @@ impl Default for TouchControls {
             projectile_crosshair: false,
             shield_available: false,
             voice_available: false,
+            voice_menu_available: false,
             voice_muted: true,
             zoom_available: false,
             waypoints_available: false,
@@ -334,6 +349,8 @@ impl Default for TouchControls {
             debug_requested: false,
             perspective_requested: false,
             voice_requested: false,
+            voice_menu_requested: false,
+            ptt_finger: None,
             waypoints_requested: false,
             add_waypoint_requested: false,
             bridge_requested: false,
@@ -357,6 +374,7 @@ impl Default for TouchControls {
             last_marker: None,
             last_sneak_tap: None,
             sprint_latched: false,
+            recording_hidden: false,
         }
     }
 }
@@ -508,6 +526,8 @@ impl TouchControls {
                 | Control::Settings
                 | Control::Perspective
                 | Control::Voice
+                | Control::VoiceMenu
+                | Control::PushToTalk
                 | Control::Zoom
                 | Control::Waypoints
                 | Control::AddWaypoint
@@ -583,6 +603,7 @@ impl TouchControls {
             if ended {
                 self.fingers.remove(&id);
                 self.zoom_release(id);
+                self.ptt_release(id);
             }
             return true;
         }
@@ -633,12 +654,18 @@ impl TouchControls {
     pub fn in_app(&self, c: Control) -> bool {
         match c {
             Control::Voice => self.voice_in_app,
+            Control::VoiceMenu | Control::PushToTalk => self.voice_in_app,
             Control::Zoom => self.zoom_in_app,
             Control::Waypoints | Control::AddWaypoint => self.waypoints_in_app,
             _ => true,
         }
     }
     pub fn visible(&self, c: Control) -> bool {
+        // Horizon PE: the Rec button hides every touch button for a recording: nothing draws
+        // under it and no finger grabs one, while `update` still turns the camera.
+        if self.recording_hidden {
+            return false;
+        }
         if !self.in_app(c) {
             return false;
         }
@@ -647,6 +674,14 @@ impl TouchControls {
         }
         // The microphone is there while voice chat is on (and always in the editor, to place).
         if c == Control::Voice && !self.voice_available && self.editor.is_none() {
+            return false;
+        }
+        // The voice menu and push-to-talk are there while the voice mod is on (and in the
+        // editor, to place).
+        if matches!(c, Control::VoiceMenu | Control::PushToTalk)
+            && !self.voice_menu_available
+            && self.editor.is_none()
+        {
             return false;
         }
         // A mod's buttons are there while the mod is in the app and on (and in the editor).
@@ -716,6 +751,8 @@ impl TouchControls {
                             | Control::Waypoints
                             | Control::AddWaypoint
                             | Control::Bridge
+                            | Control::VoiceMenu
+                            | Control::PushToTalk
                     ) || self.visible(*control)
                 })
                 .collect();
@@ -909,6 +946,11 @@ impl TouchControls {
             self.hud_opacity_scale
         });
         if self.hud_opacity_scale <= 0.001 && self.editor.is_none() {
+            return;
+        }
+        // Horizon PE: hidden for a recording, not one of the controls draws — the drawer
+        // (`draw_drawer`) with them. Off a menu only: over a menu the buttons it needs stay.
+        if self.recording_hidden && !self.in_menu {
             return;
         }
         let (w, h) = (b.width, b.height);
@@ -1110,6 +1152,8 @@ impl TouchControls {
                     | Control::Debug
                     | Control::Perspective
                     | Control::Voice
+                    | Control::VoiceMenu
+                    | Control::PushToTalk
                     | Control::Zoom
                     | Control::Waypoints
                     | Control::AddWaypoint
@@ -1127,6 +1171,13 @@ impl TouchControls {
                         region(b, a, "gui", [236.0, 46.0, 18.0, 18.0], bounds, color)
                     }
                     Control::Voice => mic_button(b, a, bounds, self.voice_muted, color),
+                    Control::VoiceMenu => {
+                        text_button(b, a, bounds, "Voice", pressed, color, false);
+                    }
+                    Control::PushToTalk => {
+                        let talk = pressed || (self.ptt_held() && self.editor.is_none());
+                        text_button(b, a, bounds, "Talk", talk, color, false);
+                    }
                     Control::Zoom => {
                         let on = self.zoom_held() && self.editor.is_none();
                         zoom_button(b, a, bounds, on, color);
@@ -1238,6 +1289,11 @@ impl TouchControls {
         if !self.settings.drawer.enabled {
             return;
         }
+        // Horizon PE: hidden for a recording, the drawer is not there either — matching
+        // where its handle takes no taps (`update`).
+        if self.recording_hidden {
+            return;
+        }
         let Some(panel) = self.drawer_panel() else {
             // Closed: draw the handle tab only.
             if let Some(handle) = self.drawer_handle() {
@@ -1329,8 +1385,9 @@ impl TouchControls {
         if self.custom_update(id, point, started, ended) {
             return [0.0; 2];
         }
-        // Drawer handle: a tap toggles the drawer open/closed.
-        if started && self.drawer_handle_at(point) {
+        // Drawer handle: a tap toggles the drawer open/closed. Hidden for a recording, the
+        // drawer's handle is not there to tap either.
+        if started && !self.recording_hidden && self.drawer_handle_at(point) {
             self.toggle_drawer();
             self.fingers.insert(id, (Role::Ignore, point));
             return [0.0; 2];
@@ -1338,6 +1395,7 @@ impl TouchControls {
         if ended {
             self.passthrough_fingers.remove(&id);
             self.zoom_release(id);
+            self.ptt_release(id);
             if let Some((
                 Role::Look {
                     start,
@@ -1368,6 +1426,9 @@ impl TouchControls {
             // zoom on under a finger that walks or looks.
             if self.zoom_finger.is_some_and(|(finger, _)| finger == id) {
                 self.zoom_finger = None;
+            }
+            if self.ptt_finger == Some(id) {
+                self.ptt_finger = None;
             }
             let mut control = self.control_at(point);
             let has_move = self
@@ -1453,6 +1514,14 @@ impl TouchControls {
                 }
                 Some(Control::Voice) => {
                     self.voice_requested = true;
+                    Role::Ignore
+                }
+                Some(Control::VoiceMenu) => {
+                    self.voice_menu_requested = true;
+                    Role::Ignore
+                }
+                Some(Control::PushToTalk) => {
+                    self.ptt_finger = Some(id);
                     Role::Ignore
                 }
                 Some(Control::Zoom) => {
@@ -1612,11 +1681,13 @@ impl TouchControls {
         self.debug_requested = false;
         self.perspective_requested = false;
         self.voice_requested = false;
+        self.voice_menu_requested = false;
         self.waypoints_requested = false;
         self.add_waypoint_requested = false;
         self.bridge_requested = false;
         self.zoom_finger = None;
         self.zoom_latched = false;
+        self.ptt_finger = None;
     }
     /// Finger `id` came up: if it was the one on the zoom button, a tap leaves the zoom on
     /// (the next tap turns it off) and a longer hold ends it.
@@ -1628,6 +1699,12 @@ impl TouchControls {
             self.zoom_latched = since.elapsed() < ZOOM_TAP;
         }
     }
+    /// Finger `id` came up: it is no longer the one on the push-to-talk button.
+    fn ptt_release(&mut self, id: u64) {
+        if self.ptt_finger == Some(id) {
+            self.ptt_finger = None;
+        }
+    }
     /// Zoomed by the button: left on by a tap, or a finger still on it. The zoom mods' keys
     /// are down for as long.
     pub fn zoom_held(&self) -> bool {
@@ -1635,6 +1712,11 @@ impl TouchControls {
             || self
                 .zoom_finger
                 .is_some_and(|(finger, _)| self.fingers.contains_key(&finger))
+    }
+    /// Push-to-talk: a finger still on its button, so the voice mod's key stays down.
+    pub fn ptt_held(&self) -> bool {
+        self.ptt_finger
+            .is_some_and(|finger| self.fingers.contains_key(&finger))
     }
     /// A short world tap never holds a mouse button into the next tick.
     /// Its item-use intent is resolved against the current entity target.
@@ -2370,6 +2452,8 @@ pub fn draw_single_mcpe_control(
         Control::Shield => "ui/shield_icon",
         Control::Move => "ui/joystick_frame",
         Control::Voice => "ui/mic_icon",
+        Control::VoiceMenu => "ui/mic_icon",
+        Control::PushToTalk => "ui/mic_icon",
         Control::Zoom => "ui/zoom_icon",
         Control::Waypoints => "ui/waypoints_icon",
         Control::AddWaypoint => "ui/add_waypoint_icon",
@@ -2386,6 +2470,8 @@ pub fn draw_single_mcpe_control(
             region(b, a, "gui", [236.0, 46.0, 18.0, 18.0], bounds, color)
         }
         Control::Voice => mic_button(b, a, bounds, tc.voice_muted, color),
+        Control::VoiceMenu => text_button(b, a, bounds, "Voice", pressed, color, false),
+        Control::PushToTalk => text_button(b, a, bounds, "Talk", pressed, color, false),
         Control::Zoom => zoom_button(b, a, bounds, false, color),
         Control::Waypoints => waypoint_button(b, a, bounds, false, color),
         Control::AddWaypoint => waypoint_button(b, a, bounds, true, color),
@@ -3557,7 +3643,7 @@ mod tests {
         let settings = Settings::default();
         let mut old = serde_json::to_value(&settings).unwrap();
         for row in old["layouts"].as_array_mut().unwrap() {
-            assert_eq!(row.as_array().unwrap().len(), 19);
+            assert_eq!(row.as_array().unwrap().len(), 21);
             row.as_array_mut().unwrap().truncate(14);
         }
         old["button_visibility"]
@@ -3587,7 +3673,7 @@ mod tests {
         let again: Settings =
             serde_json::from_value(serde_json::to_value(&settings).unwrap()).unwrap();
         assert_eq!(again.layouts, settings.layouts);
-        assert_eq!(Control::ALL.len(), 19);
+        assert_eq!(Control::ALL.len(), 21);
         assert_eq!(Control::ALL[Control::Voice as usize], Control::Voice);
     }
     #[test]
@@ -4339,11 +4425,11 @@ mod tests {
             assert!(touch.palette().contains(&control), "{control:?}");
         }
         // The editor's list: every control of this app, in order, each in a place of its own
-        // on the screen (the nineteen of an app with all of them too).
+        // on the screen (the twenty-one of an app with all of them too).
         for voice in [false, true] {
             touch.voice_in_app = voice;
             let listed = touch.palette();
-            assert_eq!(listed.len(), if voice { 19 } else { 18 });
+            assert_eq!(listed.len(), if voice { 21 } else { 18 });
             let places: Vec<_> = (0..listed.len()).map(editor::palette_rect).collect();
             for (i, a) in places.iter().enumerate() {
                 assert!(

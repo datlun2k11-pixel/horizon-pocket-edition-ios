@@ -63,9 +63,15 @@ pub enum Control {
     /// Horizon PE: the Bridge button (`pocket::BridgeView`): a tap turns the view for bridging,
     /// and back off (shown with "Bridge button" on the Touch page).
     Bridge,
+    /// Voice chat's menu button: the voice screen of the voice mod in the app (earshot's
+    /// `menu` key), shown while voice chat is on.
+    VoiceMenu,
+    /// Voice chat's push-to-talk: held to talk (earshot's `push_to_talk` key), shown while
+    /// voice chat is on.
+    PushToTalk,
 }
 impl Control {
-    pub const ALL: [Self; 19] = [
+    pub const ALL: [Self; 21] = [
         Self::Move,
         Self::Sprint,
         Self::Jump,
@@ -85,6 +91,8 @@ impl Control {
         Self::Waypoints,
         Self::AddWaypoint,
         Self::Bridge,
+        Self::VoiceMenu,
+        Self::PushToTalk,
     ];
     pub fn name(self) -> &'static str {
         match self {
@@ -107,6 +115,8 @@ impl Control {
             Self::Waypoints => "Waypoints",
             Self::AddWaypoint => "Add waypoint",
             Self::Bridge => "Bridge",
+            Self::VoiceMenu => "Voice menu",
+            Self::PushToTalk => "Push to talk (hold)",
         }
     }
 }
@@ -600,7 +610,7 @@ pub struct Settings {
     #[serde(default = "default_true")]
     pub avoid_cutout: bool,
     #[serde(deserialize_with = "deserialize_visibility")]
-    pub button_visibility: [u8; 19],
+    pub button_visibility: [u8; 21],
     pub horizontal_margin: f32,
     pub vertical_margin: f32,
     /// Control drawer (launcher compatibility): a collapsible panel that slides in from a
@@ -635,7 +645,7 @@ pub struct Settings {
     #[serde(default)]
     pub snap_to_grid: bool,
     #[serde(deserialize_with = "deserialize_layouts")]
-    pub layouts: [[Placement; 19]; 3],
+    pub layouts: [[Placement; 21]; 3],
 }
 /// The factory defaults' revision. 1: toggle sprint and inventory walk controls on.
 /// 3 (Horizon PE test builds only): Sneak's button was made a switch of its own, which fought
@@ -714,7 +724,7 @@ fn default_res_scale() -> u32 {
 // Append new buttons without resetting a player's existing ten-button layout.
 fn deserialize_layouts<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
-) -> Result<[[Placement; 19]; 3], D::Error> {
+) -> Result<[[Placement; 21]; 3], D::Error> {
     let rows = Vec::<Vec<Placement>>::deserialize(deserializer)?;
     // A file with more controls than this app has (another edition's, whose own controls come
     // after these) reads too: the ones this app has are kept as they were placed.
@@ -746,14 +756,14 @@ fn deserialize_layouts<'de, D: serde::Deserializer<'de>>(
     }
     Ok(layouts)
 }
-fn deserialize_visibility<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[u8; 19], D::Error> {
+fn deserialize_visibility<'de, D: serde::Deserializer<'de>>(d: D) -> Result<[u8; 21], D::Error> {
     let old = Vec::<u8>::deserialize(d)?;
     if old.len() < 12 {
         return Err(serde::de::Error::custom(
             "expected 12 or more visibility values",
         ));
     }
-    let mut values = [0; 19];
+    let mut values = [0; 21];
     let known = old.len().min(values.len());
     values[..known].copy_from_slice(&old[..known]);
     Ok(values)
@@ -786,6 +796,10 @@ impl Default for Settings {
             // The Bridge button: the top row's last, clear of where a thumb looks around
             // (`TouchControls::placement` stands it next after the row's last button shown).
             Placement::new(0.70, 0.055, 0.075),
+            // The voice menu and push-to-talk: the top row carries on past the Bridge
+            // button with them (the row shares its width among those shown).
+            Placement::new(0.74, 0.055, 0.075),
+            Placement::new(0.78, 0.055, 0.075),
         ];
         let mut layouts = [base; 3];
         layouts[2][Control::Sneak as usize] = Placement::new(0.13, 0.76, 0.10);
@@ -850,7 +864,7 @@ impl Default for Settings {
             ui_vibrate: false,
             show_control_hub: true,
             avoid_cutout: true,
-            button_visibility: [0; 19],
+            button_visibility: [0; 21],
             horizontal_margin: 0.0,
             vertical_margin: 0.0,
             drawer: Drawer::default(),
@@ -2066,7 +2080,7 @@ impl Settings {
         self.control_style = style;
         match style {
             ControlStyle::Mcpe => {
-                self.button_visibility = [0; 19];
+                self.button_visibility = [0; 21];
                 self.custom_buttons.retain(|b| !b.layouts[0].use_goy_style);
             }
             ControlStyle::GoyControl => {

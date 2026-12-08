@@ -127,6 +127,14 @@ fn mod_setting_label(setting: &crate::mod_list::NativeSetting) -> Text {
         }
         V::Color(rgb) => Text::literal(format!("#{rgb:06X}")).with_color(*rgb),
     };
+    // Horizon PE: a button of an older mod that has no value (Jade's `Jade Configuration...`,
+    // `Reload Plugins`) is an action: its name alone, not `name: ` with nothing after, which
+    // looked like a setting whose value was lost.
+    if let V::Choice { options, index } = &setting.value
+        && options.get(*index).is_none_or(|o| o.trim().is_empty())
+    {
+        return tr(&setting.label);
+    }
     Text::option_name_value(tr(&setting.label), value)
 }
 /// A music track's name as its row shows it: the file, without its folder
@@ -2997,7 +3005,9 @@ fn native_game_page_rows(s: &Settings) -> Vec<Row> {
                     "\u{a7}e\u{26a0} {}",
                     lang::get("starling.mods.native.not_compiled")
                 ));
-                inactive(button(0.0, 0.0, 150.0, warning, Act::ModSettings(i)))
+                // Horizon PE: pressable. Greyed out, it read as a mod's settings that would not
+                // open; it opens the mod's page, which says why it has none yet and what to do.
+                button(0.0, 0.0, 150.0, warning, Act::ModSettings(i))
             })
         } else {
             (installed.native.as_ref())
@@ -4412,9 +4422,72 @@ impl OptionsUi {
             return Vec::new();
         };
         let mut rows = vec![Row::Note(m.title.clone())];
+        // Horizon PE: a native mod installed and not in this game yet has no settings to show:
+        // its page says why and what to do (the warning beside its row opens it), then what the
+        // mod is.
+        if m.problem.as_deref() == Some(crate::mod_list::NOT_BUILT) {
+            rows.extend(
+                wrap(&lang::get(crate::mod_list::NOT_BUILT_TIP), 64)
+                    .into_iter()
+                    .map(Row::Note),
+            );
+            rows.extend(
+                m.description
+                    .lines()
+                    .flat_map(|line| wrap(line, 64))
+                    .map(Row::Note),
+            );
+        }
         let Some(page) = &m.native else {
             return rows;
         };
+        // The mod's own keys, one row each: its name with the key it is on (the `> ... <`
+        // while a press is waited for, `[ ]` where it clashes with another binding) and Reset
+        // beside it — the Key Binds page's rows for the mod, on the mod's own page, so a
+        // player who came to rebind a mod's activation key finds it where the mod is.
+        for (k, mapping) in page.mappings.iter().enumerate() {
+            let (key, modifiers) = s.mods.binding(
+                &m.id,
+                &mapping.id,
+                (mapping.key.as_str(), mapping.modifiers),
+            );
+            let at_default = key == mapping.key && modifiers == mapping.modifiers;
+            let mut message = tr(&mapping.label)
+                .append(": ")
+                .append(binding_text(&key, modifiers));
+            if !key_conflicts(
+                s,
+                &m.id,
+                &mapping.id,
+                &key,
+                modifiers,
+                mapping.context,
+                at_default,
+            )
+            .is_empty()
+            {
+                message = Text::literal("[ ")
+                    .append(message.with_color(text::WHITE))
+                    .append(" ]")
+                    .with_color(text::YELLOW);
+            }
+            if self.selected_mod_key == Some((i, k)) {
+                message = Text::literal("> ")
+                    .append(message.with_style(&Style {
+                        color: Some(text::WHITE),
+                        underlined: Some(true),
+                        ..Style::default()
+                    }))
+                    .append(" <")
+                    .with_color(text::YELLOW);
+            }
+            let change = button(0.0, 0.0, 230.0, message, Act::ModKey(i, k));
+            let reset = button(0.0, 0.0, 70.0, tr("controls.reset"), Act::ResetModKey(i, k));
+            rows.push(Row::Buttons(
+                change,
+                Some(if at_default { inactive(reset) } else { reset }),
+            ));
+        }
         for (j, setting) in page.settings.iter().enumerate() {
             let widget = match (&setting.value, u16::try_from(i), u16::try_from(j)) {
                 (crate::mod_list::NativeSettingValue::Range { .. }, Ok(i), Ok(j)) => Widget {
@@ -8720,8 +8793,7 @@ mod tests {
             Some(&Event::NativeGame(NativeGameAct::PlayWithout))
         );
         // Above the mods. The mod is chosen and not in this game: its row is a ticked box, without
-        // "(Not built)" after it, and beside it a warning that presses nothing (Compile is the
-        // page's, at the top).
+        // "(Not built)" after it, and beside it a warning (Compile is the page's, at the top).
         // The row's toggle (where, how wide, its label) and the button beside it, if any.
         let row = |widgets: &[Widget]| {
             let toggle = widgets
@@ -8756,9 +8828,27 @@ mod tests {
             (toggle[2], warning[2], warning[1]),
             (150.0, 150.0, toggle[1])
         );
+        // Horizon PE: the warning presses: it opens the mod's page, which says why it has no
+        // settings yet and what to do, then comes back.
         let (x, y) = (warning[0] + 1.0, warning[1] + 1.0);
         let events = ui.click(&mut s, &atlas, x, y, size, [480, 400], false, false);
-        assert!(!events.contains(&Event::NativeSettings(0)), "{events:?}");
+        assert!(events.contains(&Event::NativeSettings(0)), "{events:?}");
+        assert_eq!(ui.page(), Page::NativeMod(0));
+        let notes: Vec<String> = ui
+            .native_rows(&s, 0)
+            .iter()
+            .filter_map(|row| match row {
+                Row::Note(line) => Some(line.clone()),
+                _ => None,
+            })
+            .collect();
+        let tip = lang::get(crate::mod_list::NOT_BUILT_TIP);
+        let tip_words = tip.split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(notes.join(" ").contains(&tip_words), "{notes:?}");
+        ui.back(&mut s);
+        assert_eq!(ui.page(), Page::NativeGame);
+        let (widgets, ..) = ui.layout(&s, size.0, size.1);
+        let ((toggle, _), _) = row(&widgets);
         // Not chosen, it has nothing to compile: the row is the box alone.
         let (x, y) = (toggle[0] + 1.0, toggle[1] + 1.0);
         ui.click(&mut s, &atlas, x, y, size, [480, 400], false, false);

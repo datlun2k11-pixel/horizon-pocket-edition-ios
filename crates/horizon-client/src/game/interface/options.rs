@@ -209,6 +209,27 @@ impl Game<'_> {
         let b = self.interface_batch(size);
         (b.width, b.height)
     }
+    /// Opens Options at the native mod `mod_id`'s own settings page (its keys and buttons), the
+    /// page its Mods row's Settings opens; a mod's settings key deep-links here (Horizon PE).
+    /// Whether the mod's page opened.
+    // The plain library builds (the Android job) do not include the mixins that call this
+    // (punchy's F12 deep link); the game package with mods does, so it is not dead there.
+    #[allow(dead_code)]
+    pub(in crate::game) fn open_native_mod_settings(&mut self, mod_id: &str) -> bool {
+        self.list_old_native_mods();
+        let Some(index) = self
+            .settings
+            .mods
+            .installed
+            .iter()
+            .position(|row| row.id == mod_id && row.native.is_some())
+        else {
+            return false;
+        };
+        self.open_options_at(false, Page::NativeMod(index));
+        true
+    }
+
     /// Open the options screens (OptionsScreen) from the title or pause menu.
     pub(super) fn open_options(&mut self, from_title: bool) {
         self.open_options_at(from_title, Page::Main);
@@ -641,7 +662,15 @@ impl Game<'_> {
                     self.settings.shader_packs =
                         horizon_client::shader_pack_list::scan(&Self::shader_packs_dir());
                 }
-                Event::ListMods => self.list_copied_native_mods(),
+                Event::ListMods => {
+                    self.list_copied_native_mods();
+                    // Horizon PE: the old mods' buttons as they are now (native_compat.rs).
+                    self.refresh_old_native_pages();
+                    // Horizon PE: every code mod's page with its config files' values or its
+                    // On switch, so each has settings (auto_settings.rs).
+                    self.auto_settings_all();
+                    self.ui.options.layout_changed();
+                }
                 Event::ModToggled(i) => self.mod_toggled(i),
                 Event::NativeGame(act) => self.native_game_button(act),
                 // Saved; the next frame's `shader_pack_inputs` loads the pick.
@@ -670,8 +699,16 @@ impl Game<'_> {
                     #[cfg(any(target_os = "android", target_os = "ios"))]
                     crate::android::restart_app();
                 }
-                Event::NativeSettings(i) => self.native_settings_refresh(i),
-                Event::NativeSetting(i, j) => self.native_setting_event(i, j),
+                // Horizon PE: the page is laid out again from what the mod says now, so a
+                // button shows its new value as soon as it is pressed.
+                Event::NativeSettings(i) => {
+                    self.native_settings_refresh(i);
+                    self.ui.options.layout_changed();
+                }
+                Event::NativeSetting(i, j) => {
+                    self.native_setting_event(i, j);
+                    self.ui.options.layout_changed();
+                }
                 Event::Credits => self.open_win_screen(false, super::win::Finish::Options),
                 Event::HudEditor => self.open_hud_editor(true),
                 // AccessibilityOptionsScreen's link button: ConfirmLinkScreen

@@ -1515,12 +1515,12 @@ impl Hub {
         }));
         // PlayerList.placeNewPlayer: ClientboundUpdateRecipesPacket.
         g.send(&raw(ids::UPDATE_RECIPES, self.sync.recipes.clone()));
-        // OnDatapackSyncEvent.sendRecipes: the recipes the native mods asked
-        // for, to a Horizon client only.
+        // OnDatapackSyncEvent.sendRecipes: native mod recipes, to a Horizon client only.
         if g.brand == "horizon" {
             super::recipes::send_content(g);
             super::recipes::advertise_viewer_channels(g);
         }
+        super::announced_channels::advertise_raw_channels(g);
         // PlayerList.sendPlayerPermissionLevel, then the recipe book.
         self.send_permission_level(i);
         self.send_initial_recipe_book(i);
@@ -4104,6 +4104,20 @@ impl Hub {
                 {
                     *held = self.passage_leg(i, p, ctx, events);
                 }
+                S::CustomPayload(p)
+                    if p.channel == crate::player_sync::SHIFT_CHANNEL
+                        && self.singleplayer_owner == Some(self.guests[i].uuid) =>
+                {
+                    if let Some(d) = crate::player_sync::read_shift(&p.data, 512.0) {
+                        self.guests.update(i, |g| {
+                            for k in 0..3 {
+                                g.position[k] += d[k];
+                                g.first_good[k] += d[k];
+                            }
+                            g.moved = true;
+                        });
+                    }
+                }
                 // handleAcceptPlayerLoad: markClientLoaded.
                 S::PlayerLoaded(_) => {
                     self.guests.update(i, |g| {
@@ -4636,6 +4650,15 @@ impl Hub {
         {
             g.ack_up_to.set(g.ack_up_to.get().max(sequence));
         }
+    }
+
+    /// Set a guest's flying speed and tell it (`Abilities.setFlyingSpeed`, then
+    /// `onUpdateAbilities`).
+    pub fn set_flying_speed(&mut self, conn: u32, speed: f32) {
+        self.update_guest(conn, |g| {
+            g.abilities.flying_speed = speed;
+            g.send(&g.abilities_packet());
+        });
     }
 
     /// Set a guest's game mode and tell everyone (ServerPlayer.setGameMode).

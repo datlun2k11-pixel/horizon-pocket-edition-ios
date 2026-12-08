@@ -5133,7 +5133,14 @@ impl Game<'_> {
             self.native_render_gui_pre(&mut gui_canceled);
         }
         // RenderGuiEvent.Pre: a mod's cancel hides the HUD as F1 does.
-        let show_hud = !self.ui.hide_gui && !gui_canceled && !self.replay.playing();
+        // Horizon PE: while the Rec button has everything hidden for a recording
+        // (`mobile.ui.recording_hidden`), the HUD goes with the touch buttons: a clean view.
+        // The touch controls exist on Android and iOS only; elsewhere nothing records.
+        #[cfg(any(target_os = "android", target_os = "ios"))]
+        let recording = !self.mobile.ui.recording_hidden;
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        let recording = true;
+        let show_hud = !self.ui.hide_gui && !gui_canceled && !self.replay.playing() && recording;
         // Hud.extractRenderState asks `Screen.isInGameUi` twice: such a screen
         // defers the subtitles over itself, and keeps them while F1 hides the
         // rest of the HUD.
@@ -6792,6 +6799,7 @@ impl Game<'_> {
         self.item_activation.reset();
         self.kept_block_entities.get_mut().clear();
         self.mod_view_distances.take();
+        self.orbital_left_world();
         self.bosses = Default::default();
         self.streaming.paused = true;
         self.world = Game::world_for_mods(self.res.facts().air, 0);
@@ -8450,7 +8458,7 @@ impl Game<'_> {
                 self.view.eye_rotation,
             )
         });
-        let (camera, underwater, view_yaw, view_pitch) = match view {
+        let (eye_pos, underwater, view_yaw, view_pitch) = match view {
             Some((c, yaw, pitch)) => {
                 let s =
                     self.world
@@ -8464,17 +8472,24 @@ impl Game<'_> {
                 self.pitch,
             ),
         };
+        horizon_client_render::render_slots::set_mod_day_time(self.world.day_time);
+        let view_offset = self
+            .player
+            .as_ref()
+            .and(horizon_client_render::render_slots::view_offset());
+        let camera = view_offset.map_or(eye_pos, |o| eye_pos + glam::DVec3::from_array(o));
         pr.lap("pr_camera");
         self.audio
-            .set_listener([camera.x, camera.y, camera.z], view_yaw, view_pitch);
+            .set_listener([eye_pos.x, eye_pos.y, eye_pos.z], view_yaw, view_pitch);
         pr.lap("pr_listener");
         let block = [
-            camera.x.floor() as i32,
-            camera.y.floor() as i32,
-            camera.z.floor() as i32,
+            eye_pos.x.floor() as i32,
+            eye_pos.y.floor() as i32,
+            eye_pos.z.floor() as i32,
         ];
         // The camera inside an opaque block sees nothing through it: disable.
         let cave_culling = self.settings.horizon.cave_culling
+            && view_offset.is_none()
             && !self
                 .res
                 .facts()
@@ -8506,7 +8521,7 @@ impl Game<'_> {
         let weights = {
             let chunks = &self.world.chunks;
             let plains = biomes.id("minecraft:plains");
-            horizon_client::biome::gaussian_weights(camera.to_array(), |qx, qy, qz| {
+            horizon_client::biome::gaussian_weights(eye_pos.to_array(), |qx, qy, qz| {
                 chunks
                     .get(&(qx >> 2, qz >> 2))
                     .map_or(plains, |c| c.biome(qx * 4, qy * 4, qz * 4))
@@ -8700,7 +8715,9 @@ impl Game<'_> {
                     } else {
                         [0.0; 3]
                     };
-                    let p = h.pos.map(f64::from);
+                    let p: [f64; 3] = std::array::from_fn(|i| {
+                        f64::from(h.pos[i]) + view_offset.map_or(0.0, |o| o[i])
+                    });
                     if let Some(edges) = self
                         .collision
                         .cached_shapes()
@@ -8748,7 +8765,7 @@ impl Game<'_> {
         let fov_degrees = if title {
             85.0
         } else {
-            self.fov_degrees(camera_alpha as f32, camera.to_array())
+            self.fov_degrees(camera_alpha as f32, eye_pos.to_array())
         };
         let camera_effects = fov::camera_effects_enabled(title, self.studio.flying());
         let bob = if !camera_effects {
@@ -8803,7 +8820,7 @@ impl Game<'_> {
         self.resolve_inline_profiles(&hud.inline_profiles);
         pr.lap("pr_hud");
         self.locator_camera =
-            (!title).then_some((camera.to_array(), view_yaw, view_pitch, fov_degrees));
+            (!title).then_some((eye_pos.to_array(), view_yaw, view_pitch, fov_degrees));
         let mut requested_post_effects = self.requested_post_effects();
         // The packs' Polytone post chains, after vanilla's (#11486).
         let game_ticks = self.world.game_time as f64 + alpha;
@@ -8922,7 +8939,7 @@ impl Game<'_> {
             self.item_activation_geometry(camera_alpha as f32, view, aspect, &mut hand);
         }
         pr.lap("pr_hand");
-        let hud_fov = self.hud_fov_degrees(camera_alpha as f32, camera.to_array());
+        let hud_fov = self.hud_fov_degrees(camera_alpha as f32, eye_pos.to_array());
         let screen = if title {
             Vec::new()
         } else {
@@ -8967,7 +8984,7 @@ impl Game<'_> {
         pr.lap("pr_shader_inputs");
         // Fog hooks may clear particles too. They must run before the final clear
         // boundary, not while constructing Frame after geometry has been extracted.
-        let fog = self.frame_fog(camera, &sky, biome, water_fog);
+        let fog = self.frame_fog(eye_pos, &sky, biome, water_fog);
         if !title {
             self.client_particle_geometry(camera, alpha, fov_degrees, &mut entities);
         }
@@ -9029,7 +9046,7 @@ impl Game<'_> {
             },
             title,
             sky_blocked: horizon_client::fog::sky_pass_skipped(
-                self.camera_fog_type([camera.x, camera.y, camera.z]),
+                self.camera_fog_type([eye_pos.x, eye_pos.y, eye_pos.z]),
                 self.potions.effects.get("blindness").is_some()
                     || self.potions.effects.get("darkness").is_some(),
                 self.boss_overlay.should_create_world_fog(),
@@ -9047,7 +9064,7 @@ impl Game<'_> {
             cave_culling,
             water_fog,
             fog: Some(fog),
-            dark_disc: self.dark_disc(camera),
+            dark_disc: self.dark_disc(eye_pos),
             outline,
             outline_after_terrain,
             outline_high_contrast: self.settings.file.bool("highContrastBlockOutline"),
@@ -9655,9 +9672,26 @@ impl Game<'_> {
                     horizon_client::preedit::set_preedit(None)
                 }
                 WindowEvent::Resized(size) => {
+                    let before = self
+                        .renderer
+                        .as_ref()
+                        .map(|r| [r.config.width, r.config.height]);
                     if let Some(r) = &mut self.renderer {
                         r.resize(size.width, size.height);
                     }
+                    // Horizon PE: the window's size against the surface's, kept in the log
+                    // for the tap reports (a first-touch flap showed as draw 926->428->926).
+                    let after = self
+                        .renderer
+                        .as_ref()
+                        .map(|r| [r.config.width, r.config.height]);
+                    let window = self.window.as_ref().map(|w| {
+                        let s = w.inner_size();
+                        [s.width, s.height]
+                    });
+                    log::info!(
+                        "Horizon: resize event window {window:?} surface {before:?} -> {after:?}"
+                    );
                     self.observe_fullscreen();
                 }
                 WindowEvent::Focused(focused) => {
@@ -10002,6 +10036,15 @@ impl Game<'_> {
                         let rules = t.press_rules(atlas, self.cursor, (b.width, b.height));
                         (clicked.0, clicked.1 || rules)
                     });
+                    // Horizon PE: whether a title tap reached this arm at all (a tap eaten
+                    // upstream logs nothing here), and where it landed.
+                    log::info!(
+                        "Horizon: title press at cursor ({:.0},{:.0}) batch {}x{} sound {sound}",
+                        self.cursor.0,
+                        self.cursor.1,
+                        b.width,
+                        b.height
+                    );
                     self.save_title_options();
                     if sound {
                         self.audio.play_button_click();
@@ -10581,6 +10624,7 @@ impl Game<'_> {
                     self.apply_mouse_look();
                     self.input_look(elapsed.as_secs_f32());
                     self.kinetics_frame();
+                    self.orbital_carry_look(elapsed.as_secs_f32());
                     self.advance_flight();
                     self.tick_world_icon();
                     let ticked = Instant::now();
@@ -11720,6 +11764,25 @@ pub(crate) fn run_with(
             {
                 early_settings.save(&options_txt);
                 log::info!("Horizon: resolution scale from an old phone default to 100%");
+            }
+            if let Err(e) = std::fs::write(&marker, b"") {
+                log::warn!("Horizon: {}: {e}", marker.display());
+            }
+        }
+    }
+    // A phone's first start used to save a frame cap of 60 (graphics.rs
+    // `apply_mobile_defaults`): the cap is unlocked now, and an existing 60 goes to the
+    // slider's Unlimited (260), once. A player who wants 60 sets it back, or locks it with
+    // the launcher's Battery mode; the marker in the app's own files keeps this from asking
+    // again, so a cap picked later stays.
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let marker = options_txt.with_file_name("frame-cap-unlocked");
+        if !marker.exists() {
+            if !first_start && early_settings.max_fps == 60 {
+                early_settings.max_fps = 260;
+                early_settings.save(&options_txt);
+                log::info!("Horizon: the frame cap unlocked from 60 to Unlimited");
             }
             if let Err(e) = std::fs::write(&marker, b"") {
                 log::warn!("Horizon: {}: {e}", marker.display());

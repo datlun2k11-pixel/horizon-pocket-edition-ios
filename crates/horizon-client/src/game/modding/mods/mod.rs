@@ -202,6 +202,7 @@ impl ModsState {
                         && !crate::entry::code_startup_refused(id)
                 })
                 .collect();
+        self.orbital_after_select(game_dir);
         self.refused = Default::default();
     }
 
@@ -1090,6 +1091,12 @@ pub(super) fn content_root(
     register_block_entity_types(overlay.root.prepared(), &overlay.mods)?;
     if overlay.announce {
         horizon_protocol::mod_list::set_local(overlay.announced);
+        // Horizon PE: Options > Mods' switches decide what a connection announces,
+        // so a mod turned off is not offered to a server (a join with it off passes
+        // a server that does not have it).
+        if let Some(switches) = &sources.code_switches {
+            horizon_protocol::mod_list::set_disabled(&switches.disabled);
+        }
     }
     // What every level.dat saved from here on records, and what a world is checked against
     // before it opens (`level_mods`).
@@ -1935,6 +1942,9 @@ impl Game<'_> {
             .borrow_mut()
             .retire_disabled(&self.settings.mods.disabled);
         self.mods.apply_code_switches(&self.settings.mods.disabled);
+        // Horizon PE: the same switches over what a connection announces: a mod
+        // turned off leaves the mod list a join sends, without a restart.
+        horizon_protocol::mod_list::set_disabled(&self.settings.mods.disabled);
     }
 }
 

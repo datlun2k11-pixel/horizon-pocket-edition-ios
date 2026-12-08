@@ -108,7 +108,7 @@ jobs:
           rev=$(sed -n 's/^MIXINS_REV=\([0-9a-f]\{40\}\)$/\1/p' packaging/android/native_build.sh)
           tools=$HOME/.cache/starling-native/mixins-${rev:0:12}
           [ -x "$tools/bin/horizon-mixins" ] || cargo install --locked --git https://github.com/horizon-rust/horizon-mixins --rev "$rev" --root "$tools" horizon-mixins-cli
-          cargo check -p horizon-client --lib
+          bash tools/ci/run_annotated.sh prepare cargo check --keep-going -p horizon-client --lib
 
   check:
     needs: prepare
@@ -150,7 +150,17 @@ jobs:
               body = "\n".join(block).replace("%", "%25").replace("\r", "").replace("\n", "%0A")
               print(f"::error title={sys.argv[2]}::{body}")
           if sys.argv[2] == "stage":
-              emit(text[-40:])
+              # Horizon PE: without the adapter's notes of where things went (long lines that
+              # filled the annotation's 4 KB before the error), in annotations of under 4 KB.
+              tail = [l for l in text if not l.startswith(("native_mod_adapt:", "native_mixins_source:"))][-60:]
+              block, size = [], 0
+              for l in tail:
+                  l = l[:1000]
+                  if block and size + len(l) > 3000:
+                      emit(block); block, size = [], 0
+                  block.append(l); size += len(l) + 1
+              if block:
+                  emit(block)
           else:
               n = 0
               for i, l in enumerate(text):
