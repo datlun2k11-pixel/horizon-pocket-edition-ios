@@ -65,9 +65,11 @@ The Rust-rendered Options page includes:
 - **Model**
 - **API format selector**: OpenAI compatible / Anthropic Messages
 - **API key** (Keychain-backed)
+  - Paste from the system clipboard into the field
   - Apply (save to Keychain)
   - Reveal (show local value in the field)
   - Clear (remove from Keychain)
+- Runtime activity is appended to `ai_control.log` in the app's private data directory (bounded to 256 KiB); it is no longer printed as a long list at the bottom of this page.
 - **Max steps** (clamped)
 - **Timeout seconds** (clamped)
 - **System prompt** (optional override)
@@ -111,7 +113,7 @@ The panel is collapsible and can be closed.
   on the game/render thread.
 - The worker posts Horizon control lines through the existing in-process control
   bridge (`bridge_command`) so commands execute on the normal game/control path.
-- The worker keeps a bounded in-memory log and bounded message history.
+- The worker keeps a bounded in-memory log and bounded message history. Log lines are also appended to `ai_control.log` in the app's private data directory, with the file capped at 256 KiB; the AI Control settings page no longer renders a long log dump.
 - Stop/cancel sets a cancellation flag and the worker exits cooperatively.
 - A best-effort `release` is attempted when a goal finishes/cancels/stops.
 - Lifecycle hooks stop/clear AI control on app suspend, exit, and panic.

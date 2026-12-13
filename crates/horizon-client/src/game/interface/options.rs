@@ -511,7 +511,6 @@ impl Game<'_> {
             return;
         };
         let status = (hook.status_json)();
-        let log = (hook.log_text)();
         let has_key = (hook.has_api_key)();
         let masked = (hook.api_key_masked)();
         if !ai.loaded {
@@ -570,7 +569,6 @@ impl Game<'_> {
             }
             ai.status_line = line;
         }
-        ai.log_text = log;
     }
 
     #[cfg(target_os = "ios")]
@@ -741,6 +739,15 @@ impl Game<'_> {
                     {
                         self.ui.options.ai.test_result =
                             "AI Control is only available on iOS.".to_owned();
+                    }
+                }
+                Event::AiPasteApiKey => {
+                    let value = self.clipboard.text();
+                    if value.is_empty() {
+                        self.ui.options.ai.test_result = "Clipboard is empty.".to_owned();
+                    } else {
+                        self.ui.options.ai.api_key.set_value(&value);
+                        self.ui.options.ai.test_result = "Pasted API key from clipboard.".to_owned();
                     }
                 }
                 Event::AiRevealApiKey => {

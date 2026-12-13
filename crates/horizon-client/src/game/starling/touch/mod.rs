@@ -933,7 +933,7 @@ impl Game<'_> {
                 let batch = HudBatch::new([fw, fh], self.settings.gui_scale_inputs());
                 let gx = t.location.x as f32 / batch.scale;
                 let gy = t.location.y as f32 / batch.scale;
-                let (bx, by, bww, bhh) = (batch.width - 42.0 - 8.0, 8.0f32, 42.0f32, 24.0f32);
+                let (bx, by, bww, bhh) = Self::ai_panel_button_rect(&batch);
                 let on_button = gx >= bx && gx <= bx + bww && gy >= by && gy <= by + bhh;
                 let on_panel = if self.ai_panel.open {
                     let px = (batch.width - 280.0 - 8.0).max(8.0);

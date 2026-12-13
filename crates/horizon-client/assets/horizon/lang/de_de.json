@@ -1069,6 +1069,7 @@
   "horizon.ai.key": "API key",
   "horizon.ai.key.hint": "Paste API key (stored in Keychain)",
   "horizon.ai.key.apply": "Save Key",
+  "horizon.ai.key.paste": "Paste",
   "horizon.ai.key.reveal": "Reveal Key",
   "horizon.ai.key.hide": "Hide Key",
   "horizon.ai.key.clear": "Clear Key",
