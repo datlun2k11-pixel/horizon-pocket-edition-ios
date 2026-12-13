@@ -1160,9 +1160,11 @@ pub fn parse_anthropic_response(body: &Value) -> Result<ModelReply, String> {
 
 #[cfg(target_os = "ios")]
 mod ios_runtime {
-    use std::fs;
+    use std::fs::{self, OpenOptions};
+    use std::io::Write;
     use std::path::PathBuf;
     use std::sync::OnceLock;
+    use std::time::{SystemTime, UNIX_EPOCH};
 
     use super::*;
 
@@ -1227,6 +1229,28 @@ mod ios_runtime {
         private_dir().join(SETTINGS_FILE)
     }
 
+    fn append_log_file(line: &str) {
+        const MAX_FILE_BYTES: u64 = 256 * 1024;
+        let path = private_dir().join("ai_control.log");
+        if let Some(parent) = path.parent()
+            && fs::create_dir_all(parent).is_err()
+        {
+            return;
+        }
+        if fs::metadata(&path).is_ok_and(|meta| meta.len() >= MAX_FILE_BYTES)
+            && fs::write(&path, []).is_err()
+        {
+            return;
+        }
+        let timestamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+        if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
+            let _ = writeln!(file, "[{timestamp}] {line}");
+        }
+    }
+
     fn load_settings_from_disk() -> Result<AiControlSettings, String> {
         let path = settings_path();
         let bytes = fs::read(&path).map_err(|e| format!("read {}: {e}", path.display()))?;
@@ -1287,6 +1311,7 @@ mod ios_runtime {
             line.truncate(1000);
             line.push_str("...");
         }
+        append_log_file(&line);
         let len = line.len() + 1;
         state.log.push_back(line);
         state.log_bytes += len;

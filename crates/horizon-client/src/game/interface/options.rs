@@ -743,6 +743,15 @@ impl Game<'_> {
                             "AI Control is only available on iOS.".to_owned();
                     }
                 }
+                Event::AiPasteApiKey => {
+                    let value = self.clipboard.text();
+                    if value.is_empty() {
+                        self.ui.options.ai.test_result = "Clipboard is empty.".to_owned();
+                    } else {
+                        self.ui.options.ai.api_key.set_value(&value);
+                        self.ui.options.ai.test_result = "Pasted API key from clipboard.".to_owned();
+                    }
+                }
                 Event::AiRevealApiKey => {
                     #[cfg(target_os = "ios")]
                     if let Some(hook) = crate::ios::ai_control() {

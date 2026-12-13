@@ -2290,6 +2290,7 @@ pub(crate) enum Act {
     AiSaveSettings,
     AiTestConnection,
     AiApplyApiKey,
+    AiPasteApiKey,
     AiRevealApiKey,
     AiClearApiKey,
     AiCycleApiFormat,
@@ -2565,6 +2566,8 @@ pub enum Event {
     AiTestConnection,
     /// AI Control (iOS): store the typed API key in Keychain.
     AiApplyApiKey,
+    /// AI Control (iOS): paste the system clipboard into the API key field.
+    AiPasteApiKey,
     /// AI Control (iOS): reveal the stored API key.
     AiRevealApiKey,
     /// AI Control (iOS): clear the stored API key from Keychain.
@@ -4935,10 +4938,16 @@ impl OptionsUi {
                             0.0,
                             0.0,
                             150.0,
+                            tr("horizon.ai.key.paste"),
+                            Act::AiPasteApiKey,
+                        ),
+                        Some(button(
+                            0.0,
+                            0.0,
+                            150.0,
                             tr("horizon.ai.key.reveal"),
                             Act::AiRevealApiKey,
-                        ),
-                        None,
+                        )),
                     ),
                     Row::AiField(AiFieldId::MaxSteps),
                     Row::AiField(AiFieldId::Timeout),
@@ -6418,6 +6427,7 @@ impl OptionsUi {
                         Act::AiSaveSettings => events.push(Event::AiSaveSettings),
                         Act::AiTestConnection => events.push(Event::AiTestConnection),
                         Act::AiApplyApiKey => events.push(Event::AiApplyApiKey),
+                        Act::AiPasteApiKey => events.push(Event::AiPasteApiKey),
                         Act::AiRevealApiKey => events.push(Event::AiRevealApiKey),
                         Act::AiClearApiKey => events.push(Event::AiClearApiKey),
                         Act::AiCycleApiFormat => {
@@ -7788,6 +7798,7 @@ impl OptionsUi {
                         Act::AiSaveSettings => events.push(Event::AiSaveSettings),
                         Act::AiTestConnection => events.push(Event::AiTestConnection),
                         Act::AiApplyApiKey => events.push(Event::AiApplyApiKey),
+                        Act::AiPasteApiKey => events.push(Event::AiPasteApiKey),
                         Act::AiRevealApiKey => events.push(Event::AiRevealApiKey),
                         Act::AiClearApiKey => events.push(Event::AiClearApiKey),
                         Act::AiCycleApiFormat => {
@@ -8631,7 +8642,7 @@ mod tests {
                 w.kind,
                 WKind::Button {
                     active: true,
-                    act: Act::Push(Page::NativeGame),
+                    act: Act::Push(Page::Mods),
                     ..
                 }
             )
@@ -11319,7 +11330,7 @@ mod tests {
         let main = pushes(&mut ui);
         assert_eq!(
             &main[main.len() - 3..],
-            [Page::Horizon, Page::NativeGame, Page::Credits]
+            [Page::Horizon, Page::Mods, Page::Credits]
         );
         // Video Settings... is the graphics screen, as Sodium's.
         assert!(main.contains(&Page::Graphics) && !main.contains(&Page::Video));
@@ -11380,6 +11391,7 @@ mod tests {
         assert!(acts.contains(&&Act::AiSaveSettings));
         assert!(acts.contains(&&Act::AiTestConnection));
         assert!(acts.contains(&&Act::AiApplyApiKey));
+        assert!(acts.contains(&&Act::AiPasteApiKey));
         ui.stack = vec![Page::Main, Page::Controls];
         assert!(pushes(&mut ui).contains(&Page::Controller));
     }
